@@ -1,0 +1,111 @@
+# tbrb_functions.toml - Manual corrections for the analyzer (default.xex): functions it missed, [[switch_tables]] the
+# codegen mistranslates and [[midasm_hook]]s into src/. KameoRecomp's kameo_functions.toml, POTCAWERecomp's
+# potcawe_functions.toml and GRAWRecomp's yeti_functions.toml have examples of each.
+#
+# Later, as in those games: the C runtime's setjmp_address / longjmp_address (with share_registers on their
+# callers), then the *_as_local codegen options (the registers as local variables, a CPU gain), each checked as
+# CLAUDE.md says.
+
+[functions]
+# Reached only by tail calls (the first codegen's UnresolvedCall error, 2026-11-28):
+0x8264E3F0 = {}   # a one-instruction thunk (b 0x8264E060); the this-adjusting thunk at 0x8264E7B8 (addi r3,r3,-16) branches to it
+
+# The game's waits for the GPU without spinning (src/gpu_wait.cpp, docs/cpu-gpu-waits.md): the D3D library's six
+# waits (the present sub_82677488, the fence sub_8267A3F8, sub_82679CC0, sub_82679D58, sub_8267C410, sub_8267BE20) call
+# sub_826665D8 for every check while their condition is false; Rock Band 2's main thread kept a core at 99 % there
+# (its sub_826BC0A0). tbrb_gpu_wait_sleep_us = 0 turns it off.
+[[midasm_hook]]
+address = 0x826665D8   # mflr r12 (entry of sub_826665D8: a check of a wait for the GPU, its condition still false)
+name = "TBRBGpuWaitHook"
+
+# D3D's fence stamps in the header of the vertex or index buffer SetStreamSource or SetIndices unbinds, written through
+# the view of physical memory the page watches do not protect (src/fence_stamps.cpp, docs/fence-stamps.md); true skips
+# the game's store. tbrb_fence_stamps_unwatched = false stores as the game does.
+[[midasm_hook]]
+address = 0x82669440   # stw r11,8(r28) (sub_826693B0, SetStreamSource), then b 0x82669498
+name = "TBRBStreamFenceHook"
+registers = ["r11", "r28"]
+jump_address_on_true = 0x82669498
+[[midasm_hook]]
+address = 0x826694FC   # stw r11,8(r30) (sub_826694D0, SetIndices), then b 0x82669554
+name = "TBRBIndicesFenceHook"
+registers = ["r11", "r30"]
+jump_address_on_true = 0x82669554
+
+# Ultrawide (src/widescreen.cpp, docs/ultrawide.md): a camera's view height over width, divided by the screen's aspect
+# ratio over 16:9 for the perspective cameras that draw to the screen, before the frustum and the projection are built
+# from it.
+[[midasm_hook]]
+address = 0x823FBDB4   # addi r3,r31,500 (sub_823FBD38, RndCam's projection update: f31 = the view's height / width)
+name = "TBRBCameraAspectHook"
+registers = ["r31", "f31"]
+
+# Screen effects (src/screen_fx.cpp, docs/screen-effects.md): the selected look's emulated frame rate, read as 0 with
+# tbrb_fx_low_fps = false.
+[[midasm_hook]]
+address = 0x8241C02C   # lis r11,-32253 (sub_8241BFC0, after lfs f0,344(r11): the look's emulate_fps)
+name = "TBRBLowFpsHook"
+registers = ["f0"]
+
+# Frame rates above 60 (src/framerate.cpp, docs/frame-rate.md): the camera shake (sub_8255ABC0) given the rate it is
+# called at. CharHair::Poll (sub_8221EC60) and HelpBarPanel's slots (sub_82304238) are REX_HOOK_RAW there.
+[[midasm_hook]]
+address = 0x8255AC2C   # fcmpu cr6,f1,f29 (a random number against the kick's chance a call, f29)
+name = "TBRBShakeKickHook"
+registers = ["f29"]
+[[midasm_hook]]
+address = 0x8255ADF4   # lwz r8,332(r31) (after fdivs f30,f31,f0: the spring's step, 60 / fps)
+name = "TBRBShakeStepHook"
+registers = ["f30"]
+
+# Mods > Gameplay (src/gameplay.cpp, docs/gameplay.md): each hook leaves the game's value alone at the option's default.
+# The strum limit: BeatMatcher::Swing drops a strum within f12 = 52 ms of the last swing its watcher took.
+[[midasm_hook]]
+address = 0x8298F9E8   # fadds f12,f13,f12 (sub_8298F928, after lfs f12 = 52.0: last swing taken + 52 >= now -> dropped)
+name = "TBRBStrumLimitHook"
+registers = ["f12"]
+# The hit window's early side for hammer-ons, and the 60 ms a hammer-on gets past the window (also when it is missed).
+[[midasm_hook]]
+address = 0x8299B238   # fcmpu cr6,f12,f13 (sub_8299B1B0: f12 = -slop, f13 = offset + now - gem)
+name = "TBRBHammerEarlyHook"
+registers = ["f12"]
+[[midasm_hook]]
+address = 0x8299B244   # fsubs f13,f13,f12 (sub_8299B1B0: f12 = [184], 60)
+name = "TBRBHammerLateHook"
+registers = ["f12"]
+[[midasm_hook]]
+address = 0x8299B18C   # fadds f0,f0,f13 (sub_8299B168, a hammer-on gem's late edge: f0 = [184], f13 = slop)
+name = "TBRBHammerMissHook"
+registers = ["f0"]
+# A strum with the wrong frets inside a gem's window waits f0 = 60 ms for the right ones.
+[[midasm_hook]]
+address = 0x8299AF54   # fadds f0,f0,f31 (sub_8299ABA0: f0 = [184], f31 = now; the pending strum's expiry)
+name = "TBRBStrumLeniencyHook"
+registers = ["f0"]
+# The hammer-on lock (anti-ghosting): true skips it.
+[[midasm_hook]]
+address = 0x8299B3B0   # stw r30,156(r31) (sub_8299B1B0: a wrong fret inside the window locks the gem's hammer-on)
+name = "TBRBHammerLockHook"
+jump_address_on_true = 0x8299B3B4
+# An overstrum ends the sustain: true skips that (guitar and bass).
+[[midasm_hook]]
+address = 0x8299399C   # mr r3,r31 (sub_82993938, before bl 0x82993578: the sustain ended), then stfs f31,96(r31)
+name = "TBRBOverstrumSustainHook"
+registers = ["r31"]
+jump_address_on_true = 0x829939A4
+# HOPOs on chords: IsHopo's r3 = the developers' $chord_hopos.
+[[midasm_hook]]
+address = 0x8298DD14   # lwz r11,12(r30) (sub_8298DC88, after bl 0x823a52f8: r3 = $chord_hopos)
+name = "TBRBChordHoposHook"
+registers = ["r3"]
+# Sustain drop leniency: a fret let go, or a chord's fret pressed again, while the drop waits.
+[[midasm_hook]]
+address = 0x8299B12C   # mr r4,r11 (sub_8299B0D8, FretButtonUp: before bl 0x829940c0, the sustain dropped)
+name = "TBRBSustainReleaseHook"
+registers = ["r31", "r11"]
+jump_address_on_true = 0x8299B134
+[[midasm_hook]]
+address = 0x8299B094   # mr r3,r31 (sub_8299B038, FretButtonDown: r4 = the gem to drop, r30 = the fret pressed)
+name = "TBRBSustainPressHook"
+registers = ["r31", "r30", "r4"]
+jump_address_on_true = 0x8299B09C

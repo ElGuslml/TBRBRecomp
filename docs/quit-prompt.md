@@ -1,0 +1,22 @@
+# Quitting from the title screen
+
+**Status: written (2026-11-28), not run yet.**
+
+## What it does
+
+On the title screen ("PRESS START") B asks whether to quit the game (the SDK's quit prompt): A quits, B closes the
+dialog. B does nothing there on the console. On the main menu B still goes back to the title, as on the console; B
+again then asks.
+
+## How
+
+`src/quit_prompt.cpp` gives the SDK's prompt a condition (`rex::ui::SetQuitPromptCondition`), tested when a press of B
+begins. The game's UI manager (TheUI, a static object at `0x82A43E28`, reached through the pointer at `0x829FA1CC`)
+must have no transition (+16 is 0) and no screen pushed over the current one (the vector at +24 / +28 is empty), and
+its current screen (+44) must be named `splash_screen` (its Hmx::Object name at +24). The title's script
+(`ui/splash/splash.dta`) handles only Start; the main menu (`main_screen`) has `(back splash_screen)`. Rock Band 2 does
+the same; its UI manager keeps these fields at other offsets.
+
+## Turning it off
+
+`--quit_prompt=false` (the SDK's switch): the dialog never opens.
