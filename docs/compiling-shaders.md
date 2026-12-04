@@ -20,11 +20,13 @@ cannot read the archives, so the game's side reads that file for it (`src/ark.cp
 "Compiling shaders" while the game's executable, without a window, compiles every listed pipeline for this graphics card
 and driver; the game then creates them at its start.
 
-**The list.** Not made yet: it needs a play with NativeXRenderer (the title, the menus, songs in several venues and
-eras, the Dreamscapes), then
+**The list** (2026-12-04, from Gustavo's play tests since 2026-11-28: the title, the menus and the songs he played):
+298 of 298 shaders found in the game's files, 309 translations, 424 pipelines; "Compiling shaders" took 0.7 s on an
+RTX 4070 Ti. It grows as he plays more venues, eras and Dreamscapes; made again with
 `TBRBRecomp.exe --native_x_renderer_make_pipeline_list=454108B1.pipelines.list
---native_x_renderer_pipeline_list_inputs=<the stored pipelines>`. Its log line should find every shader in the
-archive's file. Until the list exists, the launcher's `kHasPipelineList` stays off.
+--native_x_renderer_pipeline_list_inputs=<a copy of userdata\cache\native_x_renderer\454108B1.pipelines>`.
+The launcher's `kHasPipelineList` is on. Pixel shaders specialized to a draw (NativeXRenderer D146) are not in the list
+by design: they compile behind their generic pipeline, which draws meanwhile, so they do not stop the picture.
 
 **How to turn it off.** Skip on that screen starts the game at once; it then compiles at its draws. Without the list file,
 or with the Xenos renderer, the launcher does not show it. The tool can be run by hand:

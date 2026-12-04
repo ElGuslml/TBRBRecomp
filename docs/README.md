@@ -18,9 +18,10 @@ again in this game's executable; "not run yet" means the port is written but not
 | [xenos-render-scale.md](xenos-render-scale.md): the launcher's render scale above 1x gave no sharper image on the Xenos path | Ported, not run yet (`src/options.cpp`) |
 | [instruments.md](instruments.md): a controller or the keyboard as a guitar or drums, the PC's microphone for the vocals | Set up (`src/startup.cpp`, `launcher/game.h`) |
 | [native-x-renderer-tbrb.md](native-x-renderer-tbrb.md): NativeXRenderer, the native renderer | Offered by the launcher (observer 100 %), not its default (`src/native_x_renderer_tbrb.cpp`) |
+| [flares.md](flares.md): with NativeXRenderer, the glows around the venues' lights blinked (the game's query ids are reused) | Fixed in NativeXRenderer (D192, through `src/native_x_renderer_tbrb.cpp`) |
 | [fence-stamps.md](fence-stamps.md): the graphics library's fence stamps made the renderers copy and compare memory every frame | Ported, not run yet (`src/fence_stamps.cpp`) |
 | [ultrawide.md](ultrawide.md): black bars at the sides on a screen wider than 16:9; the menus' own black bars | Ported, not run yet (`src/widescreen.cpp`) |
-| [compiling-shaders.md](compiling-shaders.md): with NativeXRenderer, stutters the first time something is shown | The game's shaders read for a pipeline list (`src/ark.cpp`); no list yet |
+| [compiling-shaders.md](compiling-shaders.md): with NativeXRenderer, stutters the first time something is shown | The game's shaders read for a pipeline list (`src/ark.cpp`); the list from the play tests (424 pipelines), the launcher compiles it |
 | [screen-effects.md](screen-effects.md): the bloom, depth of field, color looks, film grain, trails and film frame rate | Ported, not run yet (`src/screen_fx.cpp`) |
 | [frame-rate.md](frame-rate.md): 120, 144, 160, 165 or 240 FPS | Ported, not run yet (`src/framerate.cpp`) |
 | [audio-mixer-barrier.md](audio-mixer-barrier.md): the sound stops and two processors stay at 100 % (a race between the audio library's two mixing threads) | Ported, not run yet (`src/audio_barrier.cpp`) |

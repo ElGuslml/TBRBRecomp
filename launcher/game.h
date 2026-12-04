@@ -230,7 +230,8 @@ inline constexpr DlcRule kDlcRule{};
 // --native_x_renderer_prepare_pipelines ("Compiling shaders") when the executable, the list (<TITLEID>.pipelines.list
 // beside it) or the graphics driver changed. On once the game's NativeXRenderer profile names its shader files
 // (Profile::title_id, shader_files) and a list was made from its stored pipelines (integrating-a-game.md).
-inline constexpr bool kHasPipelineList = false;
+// On since 2026-12-04: tools\pipelines\454108B1.pipelines.list from Gustavo's play tests (docs/compiling-shaders.md).
+inline constexpr bool kHasPipelineList = true;
 
 // --- The keyboard ---
 

@@ -165,6 +165,14 @@ const native_x_renderer::Profile& NativeXRendererProfile() {
     // Ultrawide (src/widescreen.cpp): the game's perspective cameras that draw to the screen are widened by
     // AspectFactor(), so NativeXRenderer fills a wider output (D43) instead of showing 16:9 with bars.
     p.widens_cameras = true;
+    // The venues' flares (RndFlare) are measured with occlusion queries through the engine's DxRndOcclusionQueryMgr:
+    // every frame the scene renderer (sub_823ED888) runs sub_823ED388 after the 3D scene, which reads last frame's
+    // results (sub_823EB680: Query GetData through vtable +16, sub_823EB788) and then draws each flare's point and
+    // rectangle inside new queries. Their ids come from a ring of 256 (sub_823EB4A8, +4104), each with two query
+    // objects for the frame's parity (+4100): 512 objects, a new one per test. The latest count for an address (the
+    // library's D32) was another flare's: the flares flickered (Gustavo, the Ed Sullivan Theater's balcony lights).
+    // GetData answers each use with its own count (D192).
+    p.queries_answered_per_use = true;
     // The pipeline list (D129, D136): the game's compiled shaders are one file in its archives, ./xbox_shaders in
     // main_xbox_2.ark, 15.4 MB stored as it is: 11,382 XDK shader containers (5,691 vertex, 5,691 pixel, compiler
     // 0x11; 4,358 distinct programs). Its entries are packed (a format version 18, then groups of entries: an 8-byte

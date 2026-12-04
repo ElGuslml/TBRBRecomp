@@ -11,8 +11,9 @@ whose NativeXRenderer side is done and is its default renderer). The observer: *
 the rebuilt state at the title (34 of 34), the main menu (194 of 194) and a song (189 of 189), no state, constant or
 shader difference. Drawn by NativeXRenderer: the title, the menus and a song (Hello Goodbye's dreamscape) as on the
 Xenos path, SMAA in every frame, 154-160 FPS at 160, the song at its speed. `GAME_HAS_NATIVE_X_RENDERER 1`;
-`kNativeXRendererDefault` stays false until Gustavo's play test with it. Not done yet: the pipeline list, the ambient
-occlusion's radius checked, ultrawide with it.
+`kNativeXRendererDefault` stays false until Gustavo's play test with it. Not done yet: the ambient occlusion's radius
+checked, ultrawide with it. The pipeline list made (2026-12-04, it grows with his play tests); the menu's dark box with
+the ambient occlusion fixed by NativeXRenderer D191.
 
 ## The addresses
 
@@ -102,6 +103,30 @@ the tiled composite: no occlusion on them. `ao_radius = 18`, Rock Band 2's (the 
 46 cm); to tune in the game (`native_x_renderer_ao_radius`, `native_x_renderer_ao_debug`). `src/startup.cpp` has Rock
 Band 2's half resolution, four denoise passes, blur 0.5 and strength 1.5.
 
+**The menu's dark box (2026-12-04).** With the occlusion on at any quality, the main menu showed a dark box behind the
+drummer's silhouette. The menu is a 3D view of flat cards (the band's silhouettes, the hills, the clouds), each drawn
+with alpha blending and writing depth over its whole rectangle; the drummer's card lies about 6 units behind the cards
+beside it, within the radius, and the occlusion darkened it as a recessed panel. **Fix:** NativeXRenderer D191: a view
+whose depth only blended draws wrote gets no occlusion. The title and the menus are such views (the log: "N without a
+solid surface"); a song's venue has solid draws and keeps it (600 of 600 frames in Hello Goodbye).
+
+## Occlusion queries: the flares
+
+The engine's flares (Milo's RndFlare; [flares.md](flares.md)). The scene renderer (`sub_823ED888`) runs
+`sub_823ED388` after the 3D scene each frame. That function reads last frame's results (`sub_823EB680`: Query GetData
+through the query manager's vtable +16): the point test sets the flare's "visible" byte (`+218`, count != 0) and the
+rectangle test's count goes to `+272` as a float. Then it draws each flare's point and rectangle inside new queries.
+The query ids come from a ring of 256 (`sub_823EB4A8`, the manager's `+4104`), each with two query objects for the
+frame's parity (`+4100`). **NativeXRenderer D192** (`queries_answered_per_use = true`): GetData answers each use with
+its own count. I Want To Hold Your Hand, Ed Sullivan Theater, autoplay:
+- 60 FPS (`tbrb_058`): 0 "not ready", waits of 1.1 ms at most.
+- 160 FPS (`tbrb_059`): 0 "not ready", 1.2 ms at most, frame interval 6.26 ms.
+- The Xenos path at the same moment (`tbrb_060`, the same score): smaller glows on the balcony's bulbs, 57-58 FPS. It
+  waits for the GPU at each query's end.
+
+The game draws to 2x MSAA targets. NativeXRenderer reports pixels; whether the console's counter counts samples there
+(twice as many) is not known.
+
 ## Ultrawide
 
 `src/widescreen.cpp` widens the game's cameras ([ultrawide.md](ultrawide.md)) and the profile says so
@@ -111,7 +136,7 @@ Band 2's half resolution, four denoise passes, blur 0.5 and strength 1.5.
 
 `454108B1.pipelines.list` ([compiling-shaders.md](compiling-shaders.md)): the game's shaders are read out of its archive
 (`./xbox_shaders` in `main_xbox_2.ark`, 11,382 containers, packed on any byte: NativeXRenderer D189) by `src/ark.cpp` for the profile's `read_shader_archives`;
-`title_id` 0x454108B1. The list itself is to be made from a play.
+`title_id` 0x454108B1. The list (2026-12-04, from Gustavo's play tests): 298 shaders, 424 pipelines.
 
 ## D3D's fence stamps
 
