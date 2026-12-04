@@ -33,9 +33,13 @@ inline constexpr const char* kVersion = RECOMP_VERSION_STR;
 
 // --- The look ---
 
-// The title the Play page shows over the art: a small line above, the name below.
+// The title the Play page shows over the art: a small line above, the name below. "THE BEATLES" as the mockup's
+// (2026-12-01); the same text as kBrandTitle, so the line under it is the tagline alone (page_play.cpp writes the brand
+// before it only when the two differ).
 inline constexpr const char* kArtKicker = "THE BEATLES";
-inline constexpr const char* kArtTitle = "Rock Band";
+inline constexpr const char* kArtTitle = "THE BEATLES";
+// The name's size in dp (the mockup's 120; game_types.h's default is 96): it ends left of the art's flowers.
+inline constexpr float kArtTitleSize = 120.0f;
 // The mark in the header's logo while the game's icon is unknown: an icon's SVG paths in a 24-unit box, stroked as the
 // launcher's icons are (ui.cpp). The icon's drum (res/icon.svg): a head in its hoop, two drumsticks crossed behind it,
 // their tips out at the top.
@@ -47,9 +51,11 @@ inline constexpr const char* kBrandIcon =
 inline constexpr const char* kBrandTitle = "THE BEATLES";
 inline constexpr const char* kBrandSubtitle = "Rock Band";
 // Where the art under the pages (launcher\art\background.svg, 1280 x 760) is cropped in a window of another shape: the
-// point kept in view, as fractions of its width and height (the template's art until the game has its own).
+// point kept in view, as fractions of its width and height. The hills' art (2026-12-01): its cloud at the top right
+// (70-255) and its flowers below it (390-650); in a window wider than 1280 x 760 (an ultrawide's) 0.3 keeps the cloud
+// below the header and the flowers' heads above the footer, and crops the bottom, which the art darkens anyway.
 inline constexpr float kArtFocusX = 0.75f;
-inline constexpr float kArtFocusY = 0.6f;
+inline constexpr float kArtFocusY = 0.3f;
 // The logo's mark on a disc instead of a rounded square.
 inline constexpr bool kBrandRound = false;
 // The titles in capitals (the game's own texts that the launcher shows as titles).

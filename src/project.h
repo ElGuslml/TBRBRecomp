@@ -28,4 +28,6 @@
 #define GAME_ULTRAWIDE_CVAR "tbrb_ultrawide"
 // - NativeXRenderer: 1 once src/native_x_renderer_tbrb.cpp (hooks and profile) is in and the observer matches
 //   (native_x_renderer/docs/integrating-a-game.md): the "Renderer" row, its internal resolution and antialiasing.
-#define GAME_HAS_NATIVE_X_RENDERER 0
+//   On since 2026-11-28: the observer 100 % at the title (34/34 draws), the main menu (194/194) and a song (189/189),
+//   and the title, the menus and a song drawn by it (SMAA every frame, 160 FPS).
+#define GAME_HAS_NATIVE_X_RENDERER 1

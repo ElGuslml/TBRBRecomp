@@ -15,8 +15,23 @@ if (-not $browser) { throw "Chrome or Edge is needed to render the images" }
 $work = Join-Path $env:TEMP "$(Split-Path $repo -Leaf)-installer-images"
 New-Item -ItemType Directory -Force $work | Out-Null
 
-function Render([string]$svg, [int]$width, [int]$height, [string]$fit, [string]$out) {
+# The Beatles: Rock Band's art (the psychedelic hills, 2026-12-01) has its flowers and its cloud on the right (x 910-1280
+# of 1280): the images narrower than the art are cropped around them instead of the art's middle, which shows only sky
+# and the rainbow. Rock Band 2's crop. 1280 x 760.
+$artCenterX = 1080.0
+$artWidth = 1280.0
+$artHeight = 760.0
+
+function Render([string]$svg, [int]$width, [int]$height, [string]$fit, [string]$out, [double]$centerX = -1) {
   $content = [System.IO.File]::ReadAllText($svg)
+  if ($centerX -ge 0) {
+    # The art's own viewBox cropped to the image's shape around centerX (kept inside the art).
+    $w = [math]::Min($artWidth, $artHeight * $width / $height)
+    $x0 = [math]::Max(0.0, [math]::Min($artWidth - $w, $centerX - $w / 2))
+    $viewBox = 'viewBox="{0} 0 {1} {2}"' -f $x0.ToString([Globalization.CultureInfo]::InvariantCulture),
+      $w.ToString([Globalization.CultureInfo]::InvariantCulture), $artHeight
+    $content = $content -replace 'viewBox="0 0 1280 760"', $viewBox
+  }
   # The art fills the area as the launcher draws it (preserveAspectRatio), the icon is centered.
   $content = $content -replace '<svg ', "<svg preserveAspectRatio=""$fit"" width=""$width"" height=""$height"" "
   $content = $content -replace ' width="256" height="256"', ''
@@ -36,13 +51,13 @@ function Render([string]$svg, [int]$width, [int]$height, [string]$fit, [string]$
 }
 
 foreach ($size in @(@(202, 386), @(336, 643), @(430, 824))) {
-  Render "$repo\launcher\art\background.svg" $size[0] $size[1] "xMidYMid slice" "wizard-$($size[0])x$($size[1]).png"
+  Render "$repo\launcher\art\background.svg" $size[0] $size[1] "xMidYMid slice" "wizard-$($size[0])x$($size[1]).png" $artCenterX
 }
 $icon = "$repo\res\icon.svg"
 foreach ($size in @(58, 97, 124)) {
   if (Test-Path $icon) {
     Render $icon $size $size "xMidYMid meet" "small-$size.png"
   } else {
-    Render "$repo\launcher\art\background.svg" $size $size "xMidYMid slice" "small-$size.png"
+    Render "$repo\launcher\art\background.svg" $size $size "xMidYMid slice" "small-$size.png" $artCenterX
   }
 }

@@ -17,7 +17,7 @@ again in this game's executable; "not run yet" means the port is written but not
 | [character-faces.md](character-faces.md): textures the game builds on the GPU and reads back | `readback_resolve = "full"` kept from Rock Band 2 (`src/startup.cpp`) |
 | [xenos-render-scale.md](xenos-render-scale.md): the launcher's render scale above 1x gave no sharper image on the Xenos path | Ported, not run yet (`src/options.cpp`) |
 | [instruments.md](instruments.md): a controller or the keyboard as a guitar or drums, the PC's microphone for the vocals | Set up (`src/startup.cpp`, `launcher/game.h`) |
-| [native-x-renderer-tbrb.md](native-x-renderer-tbrb.md): NativeXRenderer, the native renderer | Ported, not run yet (`src/native_x_renderer_tbrb.cpp`) |
+| [native-x-renderer-tbrb.md](native-x-renderer-tbrb.md): NativeXRenderer, the native renderer | Offered by the launcher (observer 100 %), not its default (`src/native_x_renderer_tbrb.cpp`) |
 | [fence-stamps.md](fence-stamps.md): the graphics library's fence stamps made the renderers copy and compare memory every frame | Ported, not run yet (`src/fence_stamps.cpp`) |
 | [ultrawide.md](ultrawide.md): black bars at the sides on a screen wider than 16:9; the menus' own black bars | Ported, not run yet (`src/widescreen.cpp`) |
 | [compiling-shaders.md](compiling-shaders.md): with NativeXRenderer, stutters the first time something is shown | The game's shaders read for a pipeline list (`src/ark.cpp`); no list yet |

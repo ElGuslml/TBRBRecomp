@@ -5,11 +5,14 @@ the host with Vulkan). The hooks and the profile are in
 [`src/native_x_renderer_tbrb.cpp`](../src/native_x_renderer_tbrb.cpp); the library's checklist is
 `native_x_renderer/docs/integrating-a-game.md`.
 
-**Status (2026-11-28): written from the code alone, not run yet.** The map, the layouts and the engine's calls below
+**Status (2026-11-28): offered by the launcher, not its default.** The map, the layouts and the engine's calls below
 were read in this executable and compared with Guitar Hero 5 (the same D3D library) and Rock Band 2 (the same engine,
-whose NativeXRenderer side is done and is its default renderer). Still to do before the launcher offers it
-(`GAME_HAS_NATIVE_X_RENDERER`): the trace and the observer at 100 % in several scenes, and the first frames compared
-with the Xenos path (the checklist's steps 3 and 4).
+whose NativeXRenderer side is done and is its default renderer). The observer: **100 %** of the draw calls fully match
+the rebuilt state at the title (34 of 34), the main menu (194 of 194) and a song (189 of 189), no state, constant or
+shader difference. Drawn by NativeXRenderer: the title, the menus and a song (Hello Goodbye's dreamscape) as on the
+Xenos path, SMAA in every frame, 154-160 FPS at 160, the song at its speed. `GAME_HAS_NATIVE_X_RENDERER 1`;
+`kNativeXRendererDefault` stays false until Gustavo's play test with it. Not done yet: the pipeline list, the ambient
+occlusion's radius checked, ultrawide with it.
 
 ## The addresses
 
