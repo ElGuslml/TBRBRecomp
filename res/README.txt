@@ -74,7 +74,8 @@ When you quit the game, the launcher comes back.
   - Audio: output device, channels, volume (up to 200 %), mute in the background, and Low latency audio (the
     sound reaches your speakers sooner; other programs cannot use that device while the game runs; turn it on
     first, then calibrate in the game).
-  - Game: the launcher's language, black bars in the menus (with a screen wider than 16:9; songs fill the
+  - Game: the launcher's language, the game's language (English, French, German, Italian or Spanish; your
+    Windows language until you choose one), black bars in the menus (with a screen wider than 16:9; songs fill the
     screen), skip the intro (the logos end as soon as the game has loaded, without the intro movie).
 - Your profile (your picture at the top right): hours played, streaks, your games and favorite achievements.
 

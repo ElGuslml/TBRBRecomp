@@ -76,7 +76,8 @@
 - 👤 **Profiles:** your saves, achievements and playtime, shared by all the ElGus Recomps launchers.
 - 👥 **Play together:** the first controller plays with your profile, the others join as guests, as on the Xbox 360.
 - ⏭️ **Skip the intro** (optional), and 🚪 **quit from the title screen** with B.
-- 🌍 **The launcher in five languages:** English, French, German, Italian and Spanish.
+- 🌍 **The game and the launcher in five languages:** English, French, German, Italian and Spanish, each chosen in
+  Settings > Game.
 
 ## 📸 See the difference
 

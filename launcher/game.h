@@ -141,7 +141,18 @@ inline constexpr const char* kUltrawideCvar = GAME_ULTRAWIDE_CVAR;
 // with two versions of a language lists it twice, the second with a boolean cvar set when it is chosen (Kameo's
 // Latin American Spanish). Until one is chosen, the Windows display language's: the entry whose `locales` (a
 // locale name prefix, "es-ES") matches the user's locale best, or the first with that id.
-inline constexpr std::array<Language, 0> kLanguages{};
+// This game (docs/language.md): config/system.dta's (language (default eng) (supported (eng fre ita deu esl))), the
+// console's language read through XGetLanguage (the SDK's user_language), English for any other; each of the five has
+// its own ui/locale/<lang> (its texts), ui/subtitles and the tutorials' spoken lines. Spanish is Spain's ("esl").
+// Japanese (jpn, a 4 KB stub) and the developers' pseudo-language (pse) are not offered. Checked on 2026-12-04: the
+// title and the main menu in each (--user_language=3, 4, 5, 6).
+inline constexpr std::array<Language, 5> kLanguages{{
+    {3, "Deutsch", nullptr, nullptr},
+    {1, "English", nullptr, nullptr},
+    {5, "Español", nullptr, nullptr},
+    {4, "Français", nullptr, nullptr},
+    {6, "Italiano", nullptr, nullptr},
+}};
 
 // Switches of the game's own (src/), each a boolean cvar with a row in the Settings tab (game_types.h's Toggle:
 // {cvar, default, group, needs}; ToggleGroup::kScreenEffects puts it under Graphics); their titles, hints and help are
@@ -221,12 +232,17 @@ inline constexpr HighwayAssets kHighwayAssets{};
 
 // The DLC page (page_dlc.cpp, dlc.h; docs/dlc.md): the player's DLC folder, its packages read by the game where they
 // are (SDK change 80: <title ID>\content_packages.txt), as the Guitar Heroes and Rock Band 2. The game's albums and
-// songs are published under its own title ID (its XEX names no alternate one). Not checked with its packages yet.
+// songs are published under its own title ID (its XEX names no alternate one).
 inline constexpr bool kHasDlcPage = true;
 inline constexpr DlcMode kDlcMode = DlcMode::kFolder;
-// Which packages the game reads (game_types.h's DlcRule): no check, every package of the folder is on. A Rock Band
-// package has only folders at its root (songs\), which DlcRule's files cannot name.
-inline constexpr DlcRule kDlcRule{};
+// Which packages the game reads (game_types.h's DlcRule, launcher 3.43; local_docs/14, docs/dlc.md): a package whose
+// songs\songs.dta gives a song (game_origin beatles), as the disc's 45 songs and this game's downloadable and community
+// songs do (version 20, format 0: config/songs_verify.dta). The other Rock Bands' packages, in a DLC folder shared with
+// them, were on: the game listed their songs (Rock Band 3's, version 30: "you need the latest update"; the others "the
+// song data ... has become unavailable") and closed at its start looking for a song ID among the first Rock Band's
+// songs, which have none (sub_8226A190). The header's title ID cannot tell: the community's packages for this game
+// carry 454108B1 or the dashboard's FFFE07D1.
+inline constexpr DlcRule kDlcRule{.song_origin = "beatles", .foreign = DlcForeign::kSongsFail};
 
 // NativeXRenderer's pipeline list (its D129; RecompLauncher 3.14, pipelines.h): Play first runs the game's
 // --native_x_renderer_prepare_pipelines ("Compiling shaders") when the executable, the list (<TITLEID>.pipelines.list
