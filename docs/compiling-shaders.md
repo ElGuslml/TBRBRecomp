@@ -20,11 +20,19 @@ cannot read the archives, so the game's side reads that file for it (`src/ark.cp
 "Compiling shaders" while the game's executable, without a window, compiles every listed pipeline for this graphics card
 and driver; the game then creates them at its start.
 
-**The list** (2026-12-04, from Gustavo's play tests since 2026-11-28: the title, the menus and the songs he played):
-298 of 298 shaders found in the game's files, 309 translations, 424 pipelines; "Compiling shaders" took 0.7 s on an
-RTX 4070 Ti. It grows as he plays more venues, eras and Dreamscapes; made again with
+**The list** (2026-12-04) comes from the stored pipelines of Gustavo's play tests since 2026-11-28 (the title, the
+menus and the songs he played) and of a tester, Bottorenkaosu, who played every song of the game to fill it.
+- **Size:** 858 of 858 shaders found in the game's files (774 pixel, 84 vertex), 876 translations, 1,221 pipelines.
+  The tester's first storage, from most of the game, had given 634 shaders and 932 pipelines with Gustavo's.
+- **"Compiling shaders":** 3.3 s on an RTX 4070 Ti. Every whole pipeline is ready after 5.0 s, behind the parts it
+  links first.
+- **The game's start:** the 1,221 pipelines are created in 0.59 s, during the logos.
+
+The list grows with every player's storage. It is made again from any number of them, separated by `|`:
 `TBRBRecomp.exe --native_x_renderer_make_pipeline_list=454108B1.pipelines.list
---native_x_renderer_pipeline_list_inputs=<a copy of userdata\cache\native_x_renderer\454108B1.pipelines>`.
+--native_x_renderer_pipeline_list_inputs="<a copy of a userdata\cache\native_x_renderer\454108B1.pipelines>|<another>"`.
+A player sends only `454108B1.pipelines`, from the game's folder after playing with NativeXRenderer. The `.vkcache`
+beside it belongs to their graphics driver and is of no use on another machine.
 The launcher's `kHasPipelineList` is on. Pixel shaders specialized to a draw (NativeXRenderer D146) are not in the list
 by design: they compile behind their generic pipeline, which draws meanwhile, so they do not stop the picture.
 

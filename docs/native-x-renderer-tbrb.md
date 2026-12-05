@@ -5,15 +5,16 @@ the host with Vulkan). The hooks and the profile are in
 [`src/native_x_renderer_tbrb.cpp`](../src/native_x_renderer_tbrb.cpp); the library's checklist is
 `native_x_renderer/docs/integrating-a-game.md`.
 
-**Status (2026-11-28): offered by the launcher, not its default.** The map, the layouts and the engine's calls below
-were read in this executable and compared with Guitar Hero 5 (the same D3D library) and Rock Band 2 (the same engine,
-whose NativeXRenderer side is done and is its default renderer). The observer: **100 %** of the draw calls fully match
-the rebuilt state at the title (34 of 34), the main menu (194 of 194) and a song (189 of 189), no state, constant or
-shader difference. Drawn by NativeXRenderer: the title, the menus and a song (Hello Goodbye's dreamscape) as on the
-Xenos path, SMAA in every frame, 154-160 FPS at 160, the song at its speed. `GAME_HAS_NATIVE_X_RENDERER 1`;
-`kNativeXRendererDefault` stays false until Gustavo's play test with it. Not done yet: the ambient occlusion's radius
-checked, ultrawide with it. The pipeline list made (2026-12-04, it grows with his play tests); the menu's dark box with
-the ambient occlusion fixed by NativeXRenderer D191.
+**Status: the launcher's default renderer since 2026-12-04** (Gustavo's word, after his and a tester's play tests
+through it, every song; offered since 2026-11-28). The map, the layouts and the engine's calls below were read in this
+executable and compared with Guitar Hero 5 (the same D3D library) and Rock Band 2 (the same engine, whose
+NativeXRenderer side is done and is its default renderer). The observer: **100 %** of the draw calls fully match the
+rebuilt state at the title (34 of 34), the main menu (194 of 194) and a song (189 of 189), no state, constant or shader
+difference. Drawn by NativeXRenderer: the title, the menus and a song (Hello Goodbye's dreamscape) as on the Xenos path,
+SMAA in every frame, 154-160 FPS at 160, the song at its speed. `GAME_HAS_NATIVE_X_RENDERER 1`;
+`kNativeXRendererDefault` true since 2026-12-04. Played at 3440×1440 (21:9) and 160 FPS with it. The pipeline list made
+(2026-12-04, it grows with his play tests); the menu's dark box with the ambient occlusion fixed by NativeXRenderer
+D191.
 
 ## The addresses
 
@@ -124,6 +125,19 @@ its own count. I Want To Hold Your Hand, Ed Sullivan Theater, autoplay:
 - The Xenos path at the same moment (`tbrb_060`, the same score): smaller glows on the balcony's bulbs, 57-58 FPS. It
   waits for the GPU at each query's end.
 
+**NativeXRenderer D193** (on by default with D192; `native_x_renderer_query_submit`): each query's end submits the
+frame's commands so far. A tester's Radeon RX 570 (1920x1080, 60 FPS, release 0.0.1 with D192 alone) answered 8-29 %
+"not ready" in the windows with flares, and the glows blinked: the frame's commands went to the GPU only at its
+Present. The RTX 4070 Ti at render scale 4 with ambient occlusion ultra at full resolution (the GPU 8.5-8.8 ms a
+frame): 32-84 % "not ready" without D193 (`tbrb_070`), 1 of more than 18,000 with it (`tbrb_071`, `tbrb_072`), up to 13
+submissions a frame, the frame interval 16.67 ms.
+
+**NativeXRenderer D194**: a count not 0 on the host is at least 1 at the game's resolution. With D193 the tester's
+answers all came in time (release 0.0.2, 0 "not ready") and the glows still blinked: at 1920x1080 (render scale 1.5)
+the point test (one guest pixel, 1.5 x 1.5 host pixels) covers 1, 2 or 4 host pixels, and 1 / 2.25 rounded to 0. The
+point tests going between 0 and not 0 from frame to frame (a temporary probe, I Want To Hold Your Hand): 160 in seven
+300-frame windows at 1.25 (`tbrb_075`), 2,410 at 1.5 (`tbrb_076`), 150 at 1.5 with D194 (`tbrb_077`).
+
 The game draws to 2x MSAA targets. NativeXRenderer reports pixels; whether the console's counter counts samples there
 (twice as many) is not known.
 
@@ -136,7 +150,7 @@ The game draws to 2x MSAA targets. NativeXRenderer reports pixels; whether the c
 
 `454108B1.pipelines.list` ([compiling-shaders.md](compiling-shaders.md)): the game's shaders are read out of its archive
 (`./xbox_shaders` in `main_xbox_2.ark`, 11,382 containers, packed on any byte: NativeXRenderer D189) by `src/ark.cpp` for the profile's `read_shader_archives`;
-`title_id` 0x454108B1. The list (2026-12-04, from Gustavo's play tests): 298 shaders, 424 pipelines.
+`title_id` 0x454108B1. The list (2026-12-04, from Gustavo's play tests and a tester's, every song): 858 shaders, 1,221 pipelines.
 
 ## D3D's fence stamps
 
@@ -146,10 +160,7 @@ Hero 5 writes through the physical view too; Rock Band 2 leaves it, and so does 
 
 ## Not done yet
 
-- A run: the trace (everything on one thread?), the observer at 100 % (the title, the menus, a song; whether the engine
-  writes packets of its own), the first frames against the Xenos path, the textures locked at a song's load.
-- Then `GAME_HAS_NATIVE_X_RENDERER 1` (`src/project.h`); the launcher's `kNativeXRendererDefault` after a play test.
-- DLSS and FSR 3.1 need the game's views marked (`kHasDlaa` false); the shadow quality row; the pipeline list.
+- DLSS and FSR 3.1 need the game's views marked (`kHasDlaa` false); the shadow quality row.
 
 ## Turning it off
 

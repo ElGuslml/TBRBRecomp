@@ -1,8 +1,8 @@
 # Downloadable content (DLC)
 
-**Status: set up, not checked with this game's packages yet.** The player's DLC folder: the game reads Xbox 360 content
-packages where they are, as the Guitar Hero recompilations and Rock Band 2 do (`kDlcMode = kFolder` in
-`launcher/game.h`).
+**Status: used (Gustavo, 2026-12-04: his 98 packages add their songs to the song list).** The player's DLC folder: the
+game reads Xbox 360 content packages where they are, as the Guitar Hero recompilations and Rock Band 2 do (`kDlcMode =
+kFolder` in `launcher/game.h`).
 
 ## Your DLC folder
 

@@ -1,6 +1,7 @@
 # Autoplay
 
-**Status: ported from Rock Band 2 (2026-11-28), not built or run yet.** The Beatles Rock Band Launcher's Mods >
+**Status: used (2026-12-04): `--tbrb_autoplay=all` played whole songs in the flares' tests
+(`local_docs/09`, `local_docs/11`).** The Beatles Rock Band Launcher's Mods >
 Tools > "Autoplay" (`tbrb_autoplay`: none, others, all).
 
 ## What it is

@@ -1,8 +1,10 @@
 # Frame rates above 60
 
-**Status: written, not run yet (2026-11-28).** A port of Rock Band 2's (RB2Recomp's `docs/frame-rate.md`, play-tested
-there at 120, 160 and 240 Hz): the same engine, the same frame-counted code, other addresses. `tbrb_frame_rate` (The
-Beatles Rock Band Launcher's frame rate row: 60, 120, 144, 160, 165, 240) runs the game at that rate.
+**Status: played at 160 FPS (Gustavo's runs, 2026-11-28 to 2026-12-04: whole songs, the song's clock x1.003; the singer
+scored at 160); the corrections below not checked one by one here.** A port of Rock Band 2's (RB2Recomp's
+`docs/frame-rate.md`, play-tested there at 120, 160 and 240 Hz): the same engine, the same frame-counted code, other
+addresses. `tbrb_frame_rate` (The Beatles Rock Band Launcher's frame rate row: 60, 120, 144, 160, 165, 240) runs the
+game at that rate.
 
 ## How
 

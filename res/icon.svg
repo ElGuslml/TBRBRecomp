@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">
+  <!-- The TBRBRecomp icon: the Rock Band recompilations' drum head (RB2Recomp's res/icon.svg: the chrome hoop, its eight
+       tension lugs and the two crossed drumsticks), its head printed with The Beatles Rock Band Launcher's art
+       (launcher/art/background.svg, "Colinas psicodélicas"): the night sky with its stars and a cloud, the rainbow
+       ribbon over green hills, and a flower. Drawn for this project (no art from the game). res/make_icon.mjs builds
+       res/icon.ico from this file (40 px and up) and icon_small.svg (16-32 px). -->
+  <defs>
+    <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4f4f2"/>
+      <stop offset="0.35" stop-color="#a7adb3"/>
+      <stop offset="0.55" stop-color="#e6e9ec"/>
+      <stop offset="1" stop-color="#565c63"/>
+    </linearGradient>
+    <linearGradient id="lug" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7d848b"/>
+      <stop offset="0.45" stop-color="#f2f3f4"/>
+      <stop offset="1" stop-color="#6b7178"/>
+    </linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3dcae"/>
+      <stop offset="0.5" stop-color="#d9b072"/>
+      <stop offset="1" stop-color="#a87a3e"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0B1530"/>
+      <stop offset="0.6" stop-color="#173A63"/>
+      <stop offset="1" stop-color="#2A6A86"/>
+    </linearGradient>
+    <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2E9A57"/>
+      <stop offset="1" stop-color="#1F7A4A"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx="0.3" cy="0.22" r="0.6">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="head">
+      <circle cx="128" cy="128" r="84"/>
+    </clipPath>
+    <!-- A drumstick along +x around 0: its butt at -142, tapering to the neck, the bead at +138. -->
+    <g id="stick">
+      <path d="M -140,-10 L 112,-6 Q 122,-6 126,-4 L 126,4 Q 122,6 112,6 L -140,10 Q -145,0 -140,-10 Z"
+            fill="url(#wood)" stroke="#1b1917" stroke-width="4" stroke-linejoin="round"/>
+      <ellipse cx="135" cy="0" rx="12" ry="8.5" fill="#f6e5c0" stroke="#1b1917" stroke-width="4"/>
+      <path d="M -128,-4.5 L 106,-2" stroke="#fff7e6" stroke-opacity="0.55" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <!-- A tension lug on the hoop, pointing out along -y from the hoop's middle. -->
+    <g id="lugshape">
+      <rect x="-6.5" y="-108" width="13" height="22" rx="3" fill="url(#lug)" stroke="#1b1917" stroke-width="3"/>
+      <circle cx="0" cy="-103" r="2.6" fill="#3b4148"/>
+    </g>
+    <!-- The art's four-pointed star, its centre at 0. -->
+    <path id="star" d="M 0,-5 L 1.2,-1.2 L 5,0 L 1.2,1.2 L 0,5 L -1.2,1.2 L -5,0 L -1.2,-1.2 Z" fill="#F6E7C1"/>
+  </defs>
+
+  <!-- The sticks, crossed behind the drum: their beads out at the top corners, their butts at the bottom. -->
+  <use xlink:href="#stick" transform="translate(128 128) rotate(-45)"/>
+  <use xlink:href="#stick" transform="translate(128 128) rotate(-135) scale(1 -1)"/>
+
+  <!-- The hoop and its eight lugs. -->
+  <use xlink:href="#lugshape" transform="translate(128 128) rotate(22.5)"/>
+  <use xlink:href="#lugshape" transform="translate(128 128) rotate(67.5)"/>
+  <use xlink:href="#lugshape" transform="translate(128 128) rotate(112.5)"/>
+  <use xlink:href="#lugshape" transform="translate(128 128) rotate(157.5)"/>
+  <use xlink:href="#lugshape" transform="translate(128 128) rotate(202.5)"/>
+  <use xlink:href="#lugshape" transform="translate(128 128) rotate(247.5)"/>
+  <use xlink:href="#lugshape" transform="translate(128 128) rotate(292.5)"/>
+  <use xlink:href="#lugshape" transform="translate(128 128) rotate(337.5)"/>
+  <circle cx="128" cy="128" r="97" fill="url(#chrome)" stroke="#1b1917" stroke-width="4"/>
+  <circle cx="128" cy="128" r="92" fill="none" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1.5"/>
+
+  <!-- The head, printed with the launcher's art. -->
+  <circle cx="128" cy="128" r="86" fill="#0B1530" stroke="#1b1917" stroke-width="4"/>
+  <g clip-path="url(#head)">
+    <rect x="40" y="40" width="176" height="176" fill="url(#sky)"/>
+    <!-- Stars. -->
+    <use xlink:href="#star" transform="translate(78 78)"/>
+    <use xlink:href="#star" transform="translate(104 60) scale(0.8)"/>
+    <use xlink:href="#star" transform="translate(126 82) scale(0.6)"/>
+    <use xlink:href="#star" transform="translate(60 108) scale(0.7)"/>
+    <use xlink:href="#star" transform="translate(98 104) scale(0.5)"/>
+    <!-- A cloud at the top right: the art's teal with its cream outline and swirls. -->
+    <g stroke="#F6E7C1" stroke-width="3.5" stroke-linejoin="round">
+      <path d="M 150,92 C 140,92 136,80 146,75 C 146,63 160,58 168,65 C 174,52 196,52 200,67 C 212,64 220,76 214,86
+               C 220,92 214,100 206,98 L 158,98 C 152,98 150,95 150,92 Z" fill="#1E6478"/>
+    </g>
+    <path d="M 166,72 C 170,66 178,66 182,71" fill="none" stroke="#F6E7C1" stroke-opacity="0.45" stroke-width="2"
+          stroke-linecap="round"/>
+    <path d="M 192,74 C 196,69 203,70 206,75" fill="none" stroke="#F6E7C1" stroke-opacity="0.45" stroke-width="2"
+          stroke-linecap="round"/>
+    <!-- The far hills under the ribbon, as the art's dark teal. -->
+    <path d="M 30,190 C 70,184 100,156 140,148 C 172,142 196,146 230,132 L 230,230 L 30,230 Z" fill="#15495C"/>
+    <!-- The rainbow ribbon, rising to the right: red, orange, amber, yellow and cream bands. -->
+    <g fill="none" stroke-width="9.5">
+      <path d="M 30,166 C 70,160 100,132 140,124 C 172,118 196,122 230,108" stroke="#E23D28"/>
+      <path d="M 30,175 C 70,169 100,141 140,133 C 172,127 196,131 230,117" stroke="#F27A1F"/>
+      <path d="M 30,184 C 70,178 100,150 140,142 C 172,136 196,140 230,126" stroke="#F7A928"/>
+      <path d="M 30,193 C 70,187 100,159 140,151 C 172,145 196,149 230,135" stroke="#FAD14B"/>
+      <path d="M 30,202 C 70,196 100,168 140,160 C 172,154 196,158 230,144" stroke="#F6E7C1"/>
+    </g>
+    <!-- The green hills. -->
+    <path d="M 30,206 C 64,192 96,196 124,200 C 150,204 180,178 230,170 L 230,230 L 30,230 Z" fill="url(#hill)"/>
+    <path d="M 30,222 C 70,206 110,214 150,212 C 180,210 200,200 230,202 L 230,230 L 30,230 Z" fill="#1F7A4A"/>
+    <!-- A flower in front, its stem and leaves on the hill. -->
+    <path d="M 160,150 C 161,168 159,184 163,200" fill="none" stroke="#3E9A52" stroke-width="4" stroke-linecap="round"/>
+    <path d="M 161,180 q -22,-12 -31,-2 q 14,12 31,2 z" fill="#57B65E"/>
+    <path d="M 161,176 q 22,-12 31,-2 q -14,12 -31,2 z" fill="#57B65E"/>
+    <g fill="#E23D28">
+      <circle cx="175" cy="150" r="10"/>
+      <circle cx="170.6" cy="160.6" r="10"/>
+      <circle cx="160" cy="165" r="10"/>
+      <circle cx="149.4" cy="160.6" r="10"/>
+      <circle cx="145" cy="150" r="10"/>
+      <circle cx="149.4" cy="139.4" r="10"/>
+      <circle cx="160" cy="135" r="10"/>
+      <circle cx="170.6" cy="139.4" r="10"/>
+    </g>
+    <circle cx="160" cy="150" r="13" fill="#FAD14B"/>
+    <circle cx="160" cy="150" r="7" fill="#7A1C1C"/>
+    <g fill="#7A1C1C">
+      <circle cx="168.6" cy="155" r="1.5"/>
+      <circle cx="160" cy="160" r="1.5"/>
+      <circle cx="151.4" cy="155" r="1.5"/>
+      <circle cx="151.4" cy="145" r="1.5"/>
+      <circle cx="160" cy="140" r="1.5"/>
+      <circle cx="168.6" cy="145" r="1.5"/>
+    </g>
+    <circle cx="128" cy="128" r="86" fill="url(#sheen)"/>
+  </g>
+  <circle cx="128" cy="128" r="86" fill="none" stroke="#1b1917" stroke-width="4"/>
+</svg>

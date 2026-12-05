@@ -79,6 +79,7 @@ set(TBRB_SOURCES
     src/quit_prompt.cpp
     src/screen_fx.cpp
     src/startup.cpp
+    src/vocals.cpp
     src/widescreen.cpp
 )
 

@@ -58,6 +58,21 @@ address = 0x8255ADF4   # lwz r8,332(r31) (after fdivs f30,f31,f0: the spring's s
 name = "TBRBShakeStepHook"
 registers = ["f30"]
 
+# The singer above 60 FPS (src/vocals.cpp, docs/microphone.md): the voice's energy and the pitch arrow smoothed in time,
+# not a frame's factor. The vibrato counter and the detector's input filter are REX_HOOK_RAW there.
+[[midasm_hook]]
+address = 0x82275030   # fsubs f13,f13,f0 (sub_82274EC8: f0 the energy's smoothing, 0.3 rising or 0.1 falling)
+name = "TBRBVocalEnergyHook"
+registers = ["f0"]
+[[midasm_hook]]
+address = 0x82611434   # fmadds f0,f13,f12,f0 (sub_82611118: the arrow back to rest, f12 = arrow_smoothing)
+name = "TBRBVocalArrowHook"
+registers = ["f12"]
+[[midasm_hook]]
+address = 0x826114F0   # fmadds f0,f0,f13,f1 (sub_82611118: the arrow toward the pitch, f13 = arrow_smoothing)
+name = "TBRBVocalArrowHook"
+registers = ["f13"]
+
 # Mods > Gameplay (src/gameplay.cpp, docs/gameplay.md): each hook leaves the game's value alone at the option's default.
 # The strum limit: BeatMatcher::Swing drops a strum within f12 = 52 ms of the last swing its watcher took.
 [[midasm_hook]]

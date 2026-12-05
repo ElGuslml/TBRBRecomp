@@ -1,6 +1,7 @@
 # Ultrawide displays
 
-**Status: written, not run yet (2026-11-28).** A port of Rock Band 2's (RB2Recomp's `docs/ultrawide.md`, play-tested
+**Status: played at 3440×1440 (Gustavo, 2026-11-28 to 2026-12-04, NativeXRenderer): songs fill the 21:9 screen (the
+README's pictures).** A port of Rock Band 2's (RB2Recomp's `docs/ultrawide.md`, play-tested
 there at 3440×1440 with both renderers): the same engine and the same camera code, other addresses.
 
 ## Symptom

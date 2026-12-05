@@ -1,7 +1,9 @@
 # The note highway's length, perspective and size
 
-**Status: ported from Rock Band 2 (2026-11-28), not built or run yet.** The Beatles Rock Band Launcher's Mods >
-Highway, as in GH Warriors of Rock: size (one player), length, perspective, and the notes at the console's speed.
+**Status: checked (Gustavo's screenshots, 2026-12-04: the console's highway and one at 80 % scale, 150 % length and
+125 % perspective at the same moment, `docs/images/highway_console.jpg`, `highway_modded.jpg`).** The Beatles Rock Band
+Launcher's Mods > Highway, as in GH Warriors of Rock: size (one player), length, perspective, and the notes at the
+console's speed.
 
 ## How the game sets the highway up
 

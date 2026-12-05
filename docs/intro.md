@@ -1,7 +1,8 @@
 # Skipping the intro
 
-**Status: written (2026-11-28), not run yet.** The Beatles Rock Band Launcher's Settings > Game > Starting the game >
-"Skip the intro videos" (`tbrb_skip_intro`, off).
+**Status: checked (2026-11-28, `tbrb_002`, `tbrb_003`; 2026-12-04, `tbrb_098`): with it on, the logos end at the load,
+the cinematic is skipped and the title shows at once.** The Beatles Rock Band Launcher's Settings > Game > Starting
+the game > "Skip the intro videos" (`tbrb_skip_intro`, off).
 
 ## What the game shows before the title
 

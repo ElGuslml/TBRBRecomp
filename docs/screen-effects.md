@@ -1,7 +1,8 @@
 # Screen effects that can be turned off
 
-**Status: written, not run yet (2026-11-28).** A port of Rock Band 2's (RB2Recomp's `docs/screen-effects.md`,
-play-tested there), with this game's addresses and its larger set of effects.
+**Status: checked (Gustavo's screenshots, 2026-12-04: the same moment of a song with the effects on and off,
+`docs/images/effects_on.jpg`, `effects_off.jpg`); the film frame rate not checked on its own here.** A port of Rock Band
+2's (RB2Recomp's `docs/screen-effects.md`, play-tested there), with this game's addresses and its larger set of effects.
 
 **What.** Six of the game's post-processing effects can be turned off one by one in The Beatles Rock Band Launcher
 (Settings > Graphics, the screen effects) or with their cvars in `tbrb.toml`: on by default as on the console, but the

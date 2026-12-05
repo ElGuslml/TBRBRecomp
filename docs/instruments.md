@@ -15,5 +15,6 @@ needs a USB microphone (up to three singers for the harmonies).
 - **Drums** (a controller or the keyboard set to drums): a Rock Band kit, pads on B, Y, X and A (red, yellow, blue,
   green), the kick pedal on LB, Beatlemania on Back. The keyboard's drum keys: D, F, J, K, and Space for the kick.
 - **Vocals:** the game reads its USB microphone through the runtime, so any recording device of the PC can be it:
-  the launcher's Microphone (`usb_microphone_1`).
+  the launcher's Microphone (`usb_microphone_1`). It closed the game at its start until two runtime fixes, and the
+  pitch's precision above 60 FPS is Rock Band 2's fix: [microphone.md](microphone.md).
 - The whammy bar rests while a controller's right stick is centred (`gamepad_whammy_rest`).

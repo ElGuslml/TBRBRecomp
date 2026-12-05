@@ -1,6 +1,8 @@
 # Quitting from the title screen
 
-**Status: written (2026-11-28), not run yet.**
+**Status: checked (2026-12-04, `tbrb_098`).** The title screen: B shows the dialog, B cancels it, A quits. The main
+menu: B goes back to the title, no dialog. In the demo that the title plays after a while, the first B only returns to
+the title.
 
 ## What it does
 

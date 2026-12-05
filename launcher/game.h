@@ -93,10 +93,10 @@ inline constexpr const char* kReleasesPage = "";
 // internal resolution, antialiasing and image format. False: the game is drawn by Xenos only, and the launcher says
 // nothing of NativeXRenderer.
 inline constexpr bool kHasNativeXRenderer = GAME_HAS_NATIVE_X_RENDERER;
-// The renderer chosen until the player picks one (an options file without native_x_renderer): the Xenos path until a
-// play test goes through NativeXRenderer here (Rock Band 2's default since its play test, 2026-11-16;
-// docs/native-x-renderer-tbrb.md).
-inline constexpr bool kNativeXRendererDefault = false;
+// The renderer chosen until the player picks one (an options file without native_x_renderer): NativeXRenderer, since
+// Gustavo's and a tester's play tests went through it, every song (2026-12-04; as Rock Band 2 after its play test,
+// 2026-11-16; docs/native-x-renderer-tbrb.md).
+inline constexpr bool kNativeXRendererDefault = true;
 // The upscaling row's AMD FSR 3.1 and NVIDIA DLSS (NativeXRenderer's D47-D49, D116: the main 3D view rebuilt from
 // several frames; RecompLauncher 3.6, 3.9): only for a game whose hooks mark its views (native_x_renderer::BeginView
 // and EndViewGeometry, as POTCAWE's). Without them DLSS never runs; false: FSR 1 and NIS only.
@@ -153,10 +153,11 @@ inline constexpr std::array<Language, 0> kLanguages{};
 // console, under the perspective's row (src/highway.cpp, docs/highway.md). Mods > Gameplay (src/gameplay.cpp,
 // docs/gameplay.md): no strum limit, the infinite front-end, the hammer-on lock (on, as on the console), an overstrum
 // keeping the sustain, HOPOs on chords. Game > Starting the game: the logos' minimum time and the intro cinematic
-// skipped (src/intro.cpp, docs/intro.md), off as on the console. Rock Band 2's Mods > Sound (the guitar's effects and
-// the D-pad's switch) is not here: this game has no guitar effects (docs/guitar-effects.md). Each row is Rock Band 2's
-// (RB2Recomp), ported on 2026-11-28.
-inline constexpr std::array<Toggle, 14> kToggles{{
+// skipped (src/intro.cpp, docs/intro.md), off as on the console. Mods > Sound: the singer's voice played back through the
+// game's sound, on as on the console (src/vocals.cpp, docs/microphone.md; ported on 2026-12-04). Rock Band 2's other
+// Mods > Sound rows (the guitar's effects and the D-pad's switch) are not here: this game has no guitar effects
+// (docs/guitar-effects.md). Each row is Rock Band 2's (RB2Recomp), ported on 2026-11-28.
+inline constexpr std::array<Toggle, 15> kToggles{{
     {"tbrb_fx_bloom", true, ToggleGroup::kScreenEffects},
     {"tbrb_fx_depth_of_field", true, ToggleGroup::kScreenEffects},
     {"tbrb_fx_color", true, ToggleGroup::kScreenEffects},
@@ -164,6 +165,7 @@ inline constexpr std::array<Toggle, 14> kToggles{{
     {"tbrb_fx_trails", true, ToggleGroup::kScreenEffects},
     {"tbrb_fx_low_fps", false, ToggleGroup::kScreenEffects},
     {"tbrb_menu_bars", true, ToggleGroup::kGame},
+    {"tbrb_mic_monitor", true, ToggleGroup::kModsSound},
     {"tbrb_highway_keep_speed", false, ToggleGroup::kModsHighway, "tbrb_highway_perspective"},
     {"tbrb_no_strum_limit", false, ToggleGroup::kModsGameplay},
     {"tbrb_infinite_front_end", false, ToggleGroup::kModsGameplay},
