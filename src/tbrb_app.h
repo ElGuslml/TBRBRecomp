@@ -14,6 +14,7 @@
 
 #include <native_x_renderer/native_x_renderer.h>
 
+#include "controller_layout.h"
 #include "native_x_renderer_tbrb.h"
 #include "options.h"
 #include "project.h"
@@ -86,6 +87,9 @@ class TbrbApp : public rex::ReXApp {
                                   runtime() ? runtime()->cache_root() : std::filesystem::path());
     // B on the title screen asks whether to quit (src/quit_prompt.cpp).
     tbrb::RegisterQuitPrompt();
+    // A controller or the keyboard on Guitar Hero III's layout gets its song buttons, and the strum switch strums,
+    // only while a song runs (src/controller_layout.cpp).
+    tbrb::InitializeControllerLayout();
     // Ultrawide (src/widescreen.cpp): the cameras' aspect ratio follows the window.
     if (window()) {
       tbrb::SetOutputSize(window()->GetActualPhysicalWidth(), window()->GetActualPhysicalHeight());

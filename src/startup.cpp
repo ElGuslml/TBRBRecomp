@@ -129,6 +129,16 @@ guitar_whammy_rest = true
 # (or its keys are up), and pressed as far as the stick goes from the centre (a Rock Band guitar's bar
 # rests at one end of the right stick's X; the stick's own 0 would be the bar held half way).
 gamepad_whammy_rest = true
+# A controller playing guitar plays a song as in Guitar Hero III (the launcher's Play style; the SDK's change 112),
+# on the game's own joypad guitar controller (src/controller_layout.cpp): the frets on LT (green), LB (red), RB
+# (yellow), RT (blue) and A (orange), a fret pressed strums (letting one go never does), Beatlemania on the D-pad or
+# Back, the whammy bar on either stick. The menus and the pause menu keep the guitar's buttons (A, B, the D-pad).
+# "guitar": an Xbox 360 guitar's, frets on A, B, Y, X and LB, strumming on the D-pad.
+gamepad_guitar_layout = "gh3"
+# The keyboard playing guitar the same (keyboard_guitar_layout, the SDK's change 125): in a song a fret key pressed
+# strums and the arrows do nothing, Beatlemania on Back's keys, the whammy bar on the right stick's key; the menus keep
+# the keys as they are. "guitar": the arrows strum.
+keyboard_guitar_layout = "gh3"
 # Start pressed on a second controller: the game asks that controller to sign in, and only the first
 # has a profile. The sign-in UI closes as when the player cancels it (the Guitar Hero games waited for
 # that controller's profile forever with the SDK default).
@@ -161,8 +171,8 @@ keybind_lstick_left = ""
 keybind_lstick_right = ""
 keybind_lstick_press = ""
 # The keyboard's frets strum as they are pressed with mnk_tap_target = "dpad_down" (the launcher's
-# switch), frets pressed within mnk_tap_window_ms of each other making one chord: one strum. Empty: off,
-# the arrows strum.
+# switch, for the guitar's play style), frets pressed within mnk_tap_window_ms of each other making one
+# chord: one strum; only while a song runs (src/controller_layout.cpp). Empty: off, the arrows strum.
 mnk_tap_sources = "a,b,y,x,lb"
 mnk_tap_target = ""
 # The same for a controller playing guitar (its frets A, B, Y, X and LB) with gamepad_tap_target =

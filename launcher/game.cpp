@@ -78,6 +78,9 @@ const GameTexts& GameTextsFor(uint32_t language) {
       .keyboard_tap_hint = "Each fret key strums as you press it; frets pressed within 20 ms of each other are one chord, one strum.",
       .part_instrument = "Guitar",
       .part_vocals = "Vocals",
+      .gh3_layout_tip = "Play style (each controller its own): Controller, as in Guitar Hero III: in a song the game plays it with its own controller code for a guitar (Harmonix's, from its Guitar Hero games): a fret pressed plays, releasing one never does. Its buttons in a song are its own, apart from the menus': In a song, the frets, Beatlemania and the whammy bar, each on up to two buttons (LT, LB, RB, RT and A, Back or the D-pad, either stick; a whammy bar on a button is all or nothing); Navigation, the menus and the pause menu. Guitar, as an Xbox 360 one: frets on A, B, Y, X and LB, strum on the D-pad, the whammy bar on the right stick: for a guitar Windows sees as a controller (through an adapter).",
+      .gh3_keyboard_tip = "Play style: Controller, as in Guitar Hero III: in a song the game plays the keyboard with its own controller code for a guitar: a fret key pressed plays and there is no strum (the arrows do nothing in a song). The menus keep the keys as they are. Guitar, as an Xbox 360 one: the arrows strum.",
+      .song_star = "Beatlemania",
   };
   static const GameTexts kGerman{
       .welcome_title = nullptr,
@@ -144,6 +147,9 @@ const GameTexts& GameTextsFor(uint32_t language) {
       .keyboard_tap_hint = "Jede Bundtaste schlägt an, wenn du sie drückst; Bünde, die du innerhalb von 20 ms drückst, sind ein Akkord, ein Anschlag.",
       .part_instrument = "Gitarre",
       .part_vocals = "Gesang",
+      .gh3_layout_tip = "Spielweise (jeder Controller seine eigene): Controller, wie in Guitar Hero III: Im Song spielt das Spiel ihn mit seinem eigenen Controller-Code für eine Gitarre (dem von Harmonix aus seinen Guitar-Hero-Spielen): ein gedrückter Bund spielt, ein losgelassener nie. Seine Tasten im Song sind eigene, getrennt von denen der Menüs: Im Song die Bünde, Beatlemania und der Whammy-Hebel, jeweils auf bis zu zwei Tasten (LT, LB, RB, RT und A, Back oder das Steuerkreuz, beide Sticks; ein Whammy-Hebel auf einer Taste ist ganz oder gar nicht); Navigation, die Menüs und das Pausenmenü. Gitarre, wie eine Xbox-360-Gitarre: Bünde auf A, B, Y, X und LB, Anschlag auf dem Steuerkreuz, der Whammy-Hebel auf dem rechten Stick: für eine Gitarre, die Windows als Controller sieht (über einen Adapter).",
+      .gh3_keyboard_tip = "Spielweise: Controller, wie in Guitar Hero III: Im Song spielt das Spiel die Tastatur mit seinem eigenen Controller-Code für eine Gitarre: eine gedrückte Bundtaste spielt, es gibt keinen Anschlag (die Pfeiltasten tun im Song nichts). Die Menüs behalten ihre Tasten. Gitarre, wie eine Xbox-360-Gitarre: die Pfeiltasten schlagen an.",
+      .song_star = "Beatlemania",
   };
   static const GameTexts kFrench{
       .welcome_title = nullptr,
@@ -210,6 +216,9 @@ const GameTexts& GameTextsFor(uint32_t language) {
       .keyboard_tap_hint = "Chaque touche de frette gratte quand vous l'appuyez ; des frettes appuyées à moins de 20 ms d'écart forment un accord, un seul grattage.",
       .part_instrument = "Guitare",
       .part_vocals = "Chant",
+      .gh3_layout_tip = "Style de jeu (chaque manette le sien) : Manette, comme dans Guitar Hero III : en morceau le jeu la joue avec son propre code de manette pour une guitare (celui d'Harmonix, de ses Guitar Hero) : appuyer sur une frette joue, en relâcher une jamais. Ses boutons en morceau sont les siens, à part de ceux des menus : Dans un morceau, les frettes, Beatlemania et le levier de vibrato, chacun sur jusqu'à deux boutons (LT, LB, RB, RT et A, Back ou la croix, l'un ou l'autre stick ; un levier de vibrato sur un bouton est tout ou rien) ; Navigation, les menus et le menu de pause. Guitare, comme une guitare Xbox 360 : frettes sur A, B, Y, X et LB, grattage sur la croix, le levier de vibrato sur le stick droit : pour une guitare que Windows voit comme une manette (par un adaptateur).",
+      .gh3_keyboard_tip = "Style de jeu : Manette, comme dans Guitar Hero III : en morceau le jeu joue le clavier avec son propre code de manette pour une guitare : appuyer sur une touche de frette joue, il n'y a pas de grattage (les flèches ne font rien en morceau). Les menus gardent leurs touches. Guitare, comme une guitare Xbox 360 : les flèches grattent.",
+      .song_star = "Beatlemania",
   };
   static const GameTexts kSpanish{
       .welcome_title = nullptr,
@@ -276,6 +285,9 @@ const GameTexts& GameTextsFor(uint32_t language) {
       .keyboard_tap_hint = "Cada tecla de traste rasguea al pulsarla; los trastes pulsados con menos de 20 ms de diferencia son un acorde, un rasgueo.",
       .part_instrument = "Guitarra",
       .part_vocals = "Voz",
+      .gh3_layout_tip = "Estilo de juego (cada control el suyo): Control, como en Guitar Hero III: en una canción el juego lo toca con su propio código de control para una guitarra (el de Harmonix, de sus Guitar Hero): presionar un traste toca, soltarlo nunca. Sus botones en una canción son propios, aparte de los de los menús: En canción, los trastes, Beatlemania y el whammy, cada uno en hasta dos botones (LT, LB, RB, RT y A, Back o la cruceta, cualquier stick; un whammy en un botón es todo o nada); Navegación, los menús y el menú de pausa. Guitarra, como una de Xbox 360: trastes en A, B, Y, X y LB, rasgueo con la cruceta, el whammy en el stick derecho: para una guitarra que Windows ve como control (por un adaptador).",
+      .gh3_keyboard_tip = "Estilo de juego: Control, como en Guitar Hero III: en una canción el juego toca el teclado con su propio código de control para una guitarra: presionar una tecla de traste toca y no hay rasgueo (las flechas no hacen nada en una canción). Los menús conservan sus teclas. Guitarra, como una de Xbox 360: las flechas rasguean.",
+      .song_star = "Beatlemania",
   };
   static const GameTexts kItalian{
       .welcome_title = nullptr,
@@ -342,6 +354,9 @@ const GameTexts& GameTextsFor(uint32_t language) {
       .keyboard_tap_hint = "Ogni tasto plettra quando lo premi; i tasti premuti entro 20 ms l'uno dall'altro sono un accordo, una plettrata.",
       .part_instrument = "Chitarra",
       .part_vocals = "Voce",
+      .gh3_layout_tip = "Stile di gioco (ogni controller il suo): Controller, come in Guitar Hero III: in un brano il gioco lo suona con il proprio codice per controller per una chitarra (quello di Harmonix, dai suoi Guitar Hero): premere un tasto suona, rilasciarlo mai. I suoi pulsanti in un brano sono propri, separati da quelli dei menu: In un brano, i tasti, Beatlemania e la leva del vibrato, ognuno su fino a due pulsanti (LT, LB, RB, RT e A, Back o la croce, una delle levette; una leva del vibrato su un pulsante è tutto o niente); Navigazione, i menu e il menu di pausa. Chitarra, come una per Xbox 360: tasti su A, B, Y, X e LB, plettrata sulla croce, la leva del vibrato sulla levetta destra: per una chitarra che Windows vede come controller (tramite un adattatore).",
+      .gh3_keyboard_tip = "Stile di gioco: Controller, come in Guitar Hero III: in un brano il gioco suona la tastiera con il proprio codice per controller per una chitarra: premere un tasto della chitarra suona e non c'è plettrata (le frecce non fanno nulla in un brano). I menu mantengono i loro tasti. Chitarra, come una per Xbox 360: le frecce plettrano.",
+      .song_star = "Beatlemania",
   };
   switch (language) {
     case 3:

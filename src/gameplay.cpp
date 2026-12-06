@@ -45,6 +45,8 @@
 //   `$chord_hopos`, read by IsHopo sub_8298DC88 when the song's notes are built: any gem within the HOPO threshold
 //   whose frets differ from the previous one's; Rock Band 2's cheat key for it is gone, the variable is still read).
 
+#include "controller_layout.h"
+
 #include <rex/cvar.h>
 #include <rex/hook.h>
 #include <rex/logging.h>
@@ -296,6 +298,7 @@ bool TBRBSustainPressHook(PPCRegister& r31, PPCRegister& r30, PPCRegister& r4);
 REX_HOOK_RAW(sub_8299AB58) {
   const uint32_t watcher = ctx.r3.u32;
   const double now = ctx.f1.f64;
+  tbrb::NoteGuitarPoll(now);  // a song runs (src/controller_layout.cpp)
   __imp__sub_8299AB58(ctx, base);
   const Options& options = Get();
 

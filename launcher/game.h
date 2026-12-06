@@ -286,9 +286,15 @@ inline constexpr const char* kKeyboardTapTarget = "dpad_down";
 // calibration (the SDK's gamepad_whammy_calibration). A Rock Band guitar's bar is on the right stick's X, as a Guitar
 // Hero guitar's.
 inline constexpr bool kHasWhammy = true;
-// Guitar Hero III's controller layout for a controller playing guitar (the SDK's gamepad_guitar_layout, change 112):
-// a Guitar Hero engine's; false here.
-inline constexpr bool kHasGh3PadLayout = false;
+// Guitar Hero III's controller layout for a controller playing guitar, on by default (src/startup.cpp's
+// gamepad_guitar_layout = "gh3" and keyboard_guitar_layout = "gh3"; the SDK's changes 112 and 125): the game gives a
+// plain controller the vocals, so it is told a controller is a guitar, and in a song a controller on this layout is
+// played by the game's own joypad guitar controller (src/controller_layout.cpp: the frets on LT, LB, RB, RT and A, a
+// fret pressed strums, Beatlemania on Back), on buttons of its own (the launcher's "In a song" rows, the SDK's
+// gamepad_song_binds, change 113). The Play style selector on each controller's page and on the Keyboard page.
+inline constexpr bool kHasGh3PadLayout = true;
+// Its "In a song" rows have no open note: Rock Band has none (launcher 3.44).
+inline constexpr bool kHasOpenNote = false;
 // The keyboard playing drums (kHasDrums): its keys apart from the guitar's, in the highway's order, a Rock Band kit
 // (pads on B, Y, X and A, the kick pedal on LB): D red, F yellow, J blue, K green, Space the kick; Backspace is
 // Beatlemania (Space is the kick); the right stick's arrow off. The others are the guitar's, as the menus' keys. One kit,
@@ -367,6 +373,11 @@ struct GameTexts {
   // kHasMicrophones: a controller's two parts, the game's instrument and the singer's; null: the launcher's words.
   const char* part_instrument = nullptr;
   const char* part_vocals = nullptr;
+  // kHasGh3PadLayout (launcher 3.44): the help's tips for a controller's and the keyboard's Play style, played here by
+  // Rock Band's own joypad guitar, not by Guitar Hero III's code, and the "In a song" row of Star Power: Beatlemania.
+  const char* gh3_layout_tip = nullptr;
+  const char* gh3_keyboard_tip = nullptr;
+  const char* song_star = nullptr;
 };
 // In the language of the launcher's texts (an XLanguage); missing ones fall back to English.
 const GameTexts& GameTextsFor(uint32_t language);

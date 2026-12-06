@@ -124,3 +124,15 @@ address = 0x8299B094   # mr r3,r31 (sub_8299B038, FretButtonDown: r4 = the gem t
 name = "TBRBSustainPressHook"
 registers = ["r31", "r30", "r4"]
 jump_address_on_true = 0x8299B09C
+
+# A controller (or the keyboard) on Guitar Hero III's layout (src/controller_layout.cpp, docs/controller-gh3-layout.md):
+# the player's controller type (sub_8225C6B8, REX_HOOK_RAW there) answers joypad_guitar for its pad, so the game plays
+# it with its own JoypadGuitarController (a fret pressed strums); its whammy bar from either stick.
+[[midasm_hook]]
+address = 0x8225C7AC   # addi r3,r31,80 (sub_8225C6B8, both paths joined: r4 = the player's pad, -1 for none)
+name = "TBRBControllerPadHook"
+registers = ["r4"]
+[[midasm_hook]]
+address = 0x8299793C   # stfs f13,80(r1) (sub_829978C8, JoypadGuitarController's whammy: r3 = JoypadData, f13 = its LY)
+name = "TBRBJoypadWhammyHook"
+registers = ["r3", "f13"]
