@@ -185,6 +185,16 @@ the desktop behind the window, Windows composes it, and FIFO held frames a refre
 each: FIFO 1 % low 47.7-61.7 FPS, 99th percentile 16-21 ms, the longest frame 21-22 ms; MAILBOX 1 % low 138-140 FPS,
 99th percentile 7.2 ms, the longest 7.3-7.8 ms. `"vsync"` in `tbrb.toml` brings FIFO back in a window.
 
+## D3D12 or Vulkan in overlays (NVIDIA)
+
+With NVIDIA's driver left on "Auto", the driver presents NativeXRenderer's Vulkan swap chain through DXGI until the
+window first loses the display (Alt+Tab), then natively for the rest of the run: RTSS named D3D12 and then Vulkan for the
+same renderer. The game now sets NVIDIA's "Vulkan/OpenGL present method" of `TBRBRecomp.exe` to "prefer native" in the
+driver's profile at its start (`native_x_renderer.nvidia_present_method = "native"`, NativeXRenderer D197; no
+administrator needed), so overlays name Vulkan from the first frame. The frame pacing was the same both ways (borderless
+at 3440x1440: 1 % low 137-141 FPS). `"auto"` in `tbrb.toml` gives the driver its own choice back; empty leaves the
+driver's profile as it is.
+
 ## Not done yet
 
 - DLSS and FSR 3.1 need the game's views marked (`kHasDlaa` false); the shadow quality row.

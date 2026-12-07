@@ -174,6 +174,11 @@ constexpr Default kDefaults[] = {
     // frame time swung (Gustavo, 2026-12-07; local_docs/19). Borderless and full screen keep FIFO. "vsync" = FIFO in a
     // window too, as before.
     {"native_x_renderer.window_present_mode", "mailbox"},
+    // NVIDIA's "Vulkan/OpenGL present method" for TBRBRecomp.exe: prefer native (NativeXRenderer D197). With the
+    // driver's "Auto" the game started on a DXGI swap chain and went native at the first Alt+Tab for the rest of the run,
+    // overlays naming D3D12 and then Vulkan; the frame pacing was the same both ways. Empty leaves the driver's
+    // profiles alone.
+    {"native_x_renderer.nvidia_present_method", "native"},
 #endif
 };
 
