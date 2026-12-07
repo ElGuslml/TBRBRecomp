@@ -2,19 +2,15 @@
 
 #include "startup.h"
 
-#include <rex/cvar.h>
-#include <rex/filesystem.h>
-#include <rex/logging.h>
-#include <rex/system/flags.h>
+#include <rex/logging/log_category.h>
+#include <rex/platform/file.h>
 
 #include <algorithm>
 #include <cwctype>
 #include <array>
 #include <cstdint>
 #include <fstream>
-#include <optional>
 #include <iterator>
-#include <sstream>
 #include <string>
 #include <vector>
 
@@ -26,7 +22,6 @@
 #endif
 
 #include "project.h"
-#include "profile_store.h"
 
 namespace tbrb {
 namespace {
@@ -51,138 +46,86 @@ bool InsideRepository(const std::filesystem::path& folder, const std::filesystem
 // media ID 40430A45).
 constexpr uint32_t kGameExecutableCrc32 = 0x9D29FC2C;
 
-// The GPU settings KameoRecomp, GRAWRecomp and POTCAWERecomp share, none shown to be needed by this game yet:
-// when something draws wrong, try the SDK default of each one from the command line first. Each comment says what
-// the setting does and what the other value gives back.
-constexpr const char kDefaultConfig[] =
-    R"(# TBRBRecomp.exe runtime configuration, loaded at startup. The game recreates this file with these
-# defaults if it is missing, and adds the settings an existing file lacks. The Beatles Rock Band Launcher saves its choices to
-# tbrb_options.toml, which is loaded after this file; command line options (--name=value) win over both.
-log_level = "info"
-# Do not wait at the end of the frame for new D3D12 pipelines (a stutter the first time an effect
-# appears): the object appears a few frames later. false = wait.
-gpu_async_pipelines_no_frame_wait = true
-# Translate the shaders' control flow with if blocks instead of a switch. In POTCAWERecomp the
-# switch (the SDK's default) made the pixel shader body re-execute under GPU load and lit objects
-# turned into flat saturated colors. true = the SDK default.
-dxbc_switch = false
-# Clears drawn through a surface with another MSAA mode or pitch than the scene: without these
-# settings the SDK copies the render target into that alias and back around each clear. Run the
-# vertex shader of unclipped draws on the CPU to know how much EDRAM they use (the Xenia default;
-# the SDK default is false)...
-execute_unclipped_draw_vs_on_cpu = true
-# ...and skip the copy into a render target when the draw replaces every sample of it.
-render_target_skip_transfers_on_overwrite = true
-# Write constant full-coverage draws (clears) straight into the render targets that hold that
-# memory. Off: in KameoRecomp it removed all the geometry from a cinematic (a bug not found yet).
-render_target_draw_clears = false
-# Keep the GPU copies of memory the CPU uploaded valid across frames. With the SDK default (true)
-# every page uploaded by the CPU is re-uploaded the next frame even if it did not change. false is
-# the original Xenia behavior (true is a hack for one game).
-clear_memory_page_state = false
-# Anisotropic filtering for textures with mipmaps, sharper at oblique angles: 5 = 16x, 4 = 8x,
-# 3 = 4x (the SDK default), 2 = 2x, 0 = off, -1 = only what the game asks. The Beatles Rock Band Launcher's
-# "Anisotropic filtering" row sets it.
-anisotropic_override = 5
-# Start the game's audio callback at least 3 ms after its last call started (the console calls it every
-# 5.3 ms), not in the bursts of two the host device frees frames in. The game's secure song audio (the
-# version 16 songs and menu music) is mixed by a thread that polls every millisecond how far a ring of two
-# 256-sample blocks has been read: with the bursts it saw most blocks pass unseen, and the songs, their
-# notes with them, played at 15 % of their speed (measured; docs/song-speed.md). The Guitar Hero games'
-# value for their FMOD mixer, the same kind of poll. 0 = the SDK default (no spacing).
-audio_callback_min_interval_us = 3000
-# Audio frames queued for the sound device (5.3 ms each): 4 is the least the SDK allows for the shared output, 21 ms
-# less between the game's sound and the speakers than the SDK's 8 (Rock Band 2's measurement, RB2Recomp 2026-11-27:
-# 90.9 -> 70.0 ms from the game's frame to Windows' mix; docs/audio-latency.md). 8 = the SDK's.
-audio_maxqframes = 4
-# The Beatles Rock Band Launcher's "Low latency audio" (audio_wasapi_exclusive, off by default) takes the output device in
-# exclusive mode, past Windows' audio engine: 10 ms kept in the device's buffer and 2 of the game's frames queued, about
-# 21 ms from the game's frame to the driver playing it (no gap in a song). Without it these do nothing.
-audio_wasapi_exclusive_buffer_ms = 10
-audio_wasapi_exclusive_queue = 2
-# Copy each render-to-texture result (resolve) back into the game's memory as soon as it is done.
-# Rock Band 2 (the same engine) draws its characters' faces and instruments' finishes into textures on
-# the GPU and reads them back on the CPU: without it they came out as a mosaic of other data
-# (RB2Recomp's docs/character-faces.md). Kept until this game is shown not to need it. "none" = off (the
-# SDK default).
-readback_resolve = "full"
-# NativeXRenderer's ambient occlusion (The Beatles Rock Band Launcher's Graphics row, off by default) computed at half the 3D
-# view's width and height and enlarged onto it by depth (its D184): the game's own 720 lines at 1440, as in GH Warriors
-# of Rock (Ultra 1.36 -> 0.41 ms of the GPU a frame there). "full" = at the view's resolution.
-native_x_renderer_ao_resolution = "half"
-# The ambient occlusion's denoise (NativeXRenderer D187): without DLSS or FSR 3.1 its noise is not accumulated away, so
-# four edge-aware passes instead of two, each blurring more (the pixel's own weight 0.5 instead of XeGTAO's 1.2): the
-# grain on the characters' skin gone in a song (Gustavo in Rock Band 2, 3440x1440, 2026-11-27). Above 60 FPS src/options.cpp also has
-# the noise change every frame.
-native_x_renderer_ao_denoise = 4
-native_x_renderer_ao_denoise_blur = 0.5
-# The ambient occlusion's strength: 1.5 (an exponent on its multiplier; 1 as computed), Gustavo's choice in Rock Band 2.
-native_x_renderer_ao_strength = 1.5
-# Report a controller (and the keyboard's emulated one) as a guitar: the game gives a plain gamepad
-# the vocals, which need a microphone (usb_microphone_1, the launcher's Microphone). A real
-# guitar or drum kit keeps its own kind; the launcher's Instrument row sets a controller to sing or
-# drum (gamepad_device_subtypes). 8 = drum kit, 0 = the SDK default (a gamepad).
-gamepad_subtype = 6
-# An Xbox 360 guitar reads its whammy bar half pressed until the bar first moves: at rest until then.
-guitar_whammy_rest = true
-# A controller or the keyboard playing guitar: the whammy bar at rest while the right stick is centred
-# (or its keys are up), and pressed as far as the stick goes from the centre (a Rock Band guitar's bar
-# rests at one end of the right stick's X; the stick's own 0 would be the bar held half way).
-gamepad_whammy_rest = true
-# A controller playing guitar plays a song as in Guitar Hero III (the launcher's Play style; the SDK's change 112),
-# on the game's own joypad guitar controller (src/controller_layout.cpp): the frets on LT (green), LB (red), RB
-# (yellow), RT (blue) and A (orange), a fret pressed strums (letting one go never does), Beatlemania on the D-pad or
-# Back, the whammy bar on either stick. The menus and the pause menu keep the guitar's buttons (A, B, the D-pad).
-# "guitar": an Xbox 360 guitar's, frets on A, B, Y, X and LB, strumming on the D-pad.
-gamepad_guitar_layout = "gh3"
-# The keyboard playing guitar the same (keyboard_guitar_layout, the SDK's change 125): in a song a fret key pressed
-# strums and the arrows do nothing, Beatlemania on Back's keys, the whammy bar on the right stick's key; the menus keep
-# the keys as they are. "guitar": the arrows strum.
-keyboard_guitar_layout = "gh3"
-# Start pressed on a second controller: the game asks that controller to sign in, and only the first
-# has a profile. The sign-in UI closes as when the player cancels it (the Guitar Hero games waited for
-# that controller's profile forever with the SDK default).
-signin_ui_cancel = true
-# The other controllers are the profile's guests, as on the console (Name (1)): signed in, with no
-# saves or settings of their own.
-signin_guests = true
-# The keyboard as a guitar (with mnk_mode; the launcher's Keyboard page changes them): the
-# frets on D, F, J, K and L (green, red, yellow, blue, orange: A, B, Y, X, LB), strumming on the up and
-# down arrows (the D-pad), Beatlemania on Space or Backspace (Back), Start on Enter or X, the whammy bar
-# on the right arrow (the right stick). The sticks' other keys are off: W A S D, F and K would move them
-# with the frets.
-keybind_a = "D"
-keybind_b = "F"
-keybind_y = "J"
-keybind_x = "K"
-keybind_left_shoulder = "L"
-keybind_dpad_up = "Up"
-keybind_dpad_down = "Down"
-keybind_back = "Space,Backspace"
-keybind_start = "Return,X"
-keybind_rstick_right = "Right"
-keybind_rstick_up = ""
-keybind_rstick_down = ""
-keybind_rstick_left = ""
-keybind_rstick_press = ""
-keybind_lstick_up = ""
-keybind_lstick_down = ""
-keybind_lstick_left = ""
-keybind_lstick_right = ""
-keybind_lstick_press = ""
-# The keyboard's frets strum as they are pressed with mnk_tap_target = "dpad_down" (the launcher's
-# switch, for the guitar's play style), frets pressed within mnk_tap_window_ms of each other making one
-# chord: one strum; only while a song runs (src/controller_layout.cpp). Empty: off, the arrows strum.
-mnk_tap_sources = "a,b,y,x,lb"
-mnk_tap_target = ""
-# The same for a controller playing guitar (its frets A, B, Y, X and LB) with gamepad_tap_target =
-# "dpad_down" (the launcher's switch on the controller's page).
-gamepad_tap_sources = "a,b,y,x,lb"
-gamepad_tap_target = ""
-# The SDK's developer keys (F3 the debug overlay, F4 its settings window, ` the console) do nothing, so
-# that the keyboard can play with them.
-debug_hotkeys = false
-)";
+// The settings this game needs, set on the SDK's title layer before the sources are read (SetDefaults): tbrb.toml,
+// The Beatles Rock Band Launcher's tbrb_options.toml and the command line (--name=value) override each one. Each
+// comment says what the setting does and what the SDK's default gives back. Before SDK 0.13 they were written into
+// tbrb.toml (its flat names, now the old names the SDK takes for them).
+struct Default {
+  const char* name;
+  const char* value;
+};
+constexpr Default kDefaults[] = {
+    // Translate the shaders' control flow with if blocks instead of a switch. In POTCAWERecomp the switch (the SDK's
+    // default) made the pixel shader body re-execute under GPU load and lit objects turned into flat saturated colors.
+    // true = the SDK default.
+    {"gpu.d3d12.dxbc_switch", "false"},
+    // Clears drawn through a surface with another MSAA mode or pitch than the scene: run the vertex shader of unclipped
+    // draws on the CPU to know how much EDRAM they use (the SDK 0.13 default too)...
+    {"gpu.xenos.execute_unclipped_draw_vs_on_cpu", "true"},
+    // ...and skip the copy into a render target when the draw replaces every sample of it (the fork's default too).
+    {"gpu.xenos.render_target_skip_transfers_on_overwrite", "true"},
+    // Keep the GPU copies of memory the CPU uploaded valid across frames. With the SDK default (true) every page
+    // uploaded by the CPU is re-uploaded the next frame even if it did not change. false is the original Xenia behavior
+    // (true is a hack for one game).
+    {"gpu.xenos.clear_memory_page_state", "false"},
+    // Anisotropic filtering for textures with mipmaps, sharper at oblique angles: 5 = 16x, 4 = 8x, 3 = 4x (the SDK
+    // default), 2 = 2x, 0 = off, -1 = only what the game asks. The launcher's "Anisotropic filtering" row sets it.
+    {"gpu.anisotropic_override", "5"},
+    // Audio frames queued for the sound device (5.3 ms each): 4 is the least the SDK allows, 21 ms less between the
+    // game's sound and the speakers than the SDK's 8 (Rock Band 2's measurement, RB2Recomp 2026-11-27: 90.9 -> 70.0 ms
+    // from the game's frame to Windows' mix; docs/audio-latency.md). 8 = the SDK's.
+    {"apu.max_queued_frames", "4"},
+    // Start the game's audio callback at least 3 ms after its last call started (the console calls it every 5.3 ms),
+    // not in the bursts of two the host device frees frames in. The game's secure song audio (the version 16 songs and
+    // menu music) is mixed by a thread that polls every millisecond how far a ring of two 256-sample blocks has been
+    // read: with the bursts it saw most blocks pass unseen, and the songs, their notes with them, played at 15 % of
+    // their speed (measured, also on SDK 0.13; docs/song-speed.md). The Guitar Hero games' value for their FMOD mixer,
+    // the same kind of poll. 0 = the SDK default (no spacing).
+    {"apu.callback_min_interval_us", "3000"},
+    // Copy each render-to-texture result (resolve) back into the game's memory as soon as it is done. Rock Band 2 (the
+    // same engine) draws its characters' faces and instruments' finishes into textures on the GPU and reads them back
+    // on the CPU: without it they came out as a mosaic of other data (RB2Recomp's docs/character-faces.md). Kept until
+    // this game is shown not to need it. "none" = off (the SDK default).
+    {"gpu.xenos.readback_resolve", "full"},
+    // The keyboard as a guitar (with hid.mnk_mode; the launcher's Keyboard page changes them): the frets on D, F, J, K
+    // and L (green, red, yellow, blue, orange: A, B, Y, X, LB), strumming on the up and down arrows (the D-pad),
+    // Beatlemania on Space or Backspace (Back), Start on Enter or X, the whammy bar on the right arrow (the right
+    // stick). The sticks' other keys are off: W A S D, F and K would move them with the frets.
+    {"hid.keybind_a", "D"},
+    {"hid.keybind_b", "F"},
+    {"hid.keybind_y", "J"},
+    {"hid.keybind_x", "K"},
+    {"hid.keybind_left_shoulder", "L"},
+    {"hid.keybind_dpad_up", "Up"},
+    {"hid.keybind_dpad_down", "Down"},
+    {"hid.keybind_back", "Space,Backspace"},
+    {"hid.keybind_start", "Return,X"},
+    {"hid.keybind_rstick_right", "Right"},
+    {"hid.keybind_rstick_up", ""},
+    {"hid.keybind_rstick_down", ""},
+    {"hid.keybind_rstick_left", ""},
+    {"hid.keybind_rstick_press", ""},
+    {"hid.keybind_lstick_up", ""},
+    {"hid.keybind_lstick_down", ""},
+    {"hid.keybind_lstick_left", ""},
+    {"hid.keybind_lstick_right", ""},
+    {"hid.keybind_lstick_press", ""},
+    // The SDK's developer keys (F3 the debug overlay, F4 its settings window, ` the console) do nothing, so that the
+    // keyboard can play with them (SDK 0.10's debug_hotkeys = false). The achievements' F7 stays.
+    {"ui.bind.debug", ""},
+    {"ui.bind.settings", ""},
+    {"ui.bind.console", ""},
+    // A controller and the keyboard's pad reported as a guitar: the game gives a plain controller the singer's part,
+    // which asks for a microphone. A real guitar or drum kit keeps its own kind.
+    {"hid.gamepad_subtype", "6"},
+    // SDK 0.13 (feat/sdk-0.13): set again as each of the SDK's fork changes is ported (local_docs/19-sdk-0.13.md):
+    // audio_wasapi_exclusive_buffer_ms = 10 and
+    // audio_wasapi_exclusive_queue = 2 (64), guitar_whammy_rest = true (48),
+    // gamepad_whammy_rest = true (57), gamepad_guitar_layout and keyboard_guitar_layout = "gh3" (112, 125),
+    // signin_ui_cancel = true (43), signin_guests = true (50), mnk_tap_sources and gamepad_tap_sources =
+    // "a,b,y,x,lb" (45, 57); NativeXRenderer's native_x_renderer_ao_resolution = "half", native_x_renderer_ao_denoise
+    // = 4, native_x_renderer_ao_denoise_blur = 0.5, native_x_renderer_ao_strength = 1.5.
+};
 
 uint32_t Crc32(const std::vector<char>& data) {
   static const std::array<uint32_t, 256> table = [] {
@@ -219,14 +162,14 @@ std::wstring Hex32(uint32_t value) {
 }  // namespace
 
 std::filesystem::path DefaultGameRoot() {
-  std::filesystem::path next_to_exe = rex::filesystem::GetExecutableFolder() / "assets";
+  std::filesystem::path next_to_exe = rex::platform::GetExecutableFolder() / "assets";
   if (std::filesystem::exists(next_to_exe / GAME_XEX)) {
     return next_to_exe;
   }
   // The repository's assets\, for a development build run from the repository only: a package or an installation
   // uses its own (the launcher extracts the game there), even on the machine that built it.
   std::filesystem::path repository = TBRB_DEFAULT_GAME_ROOT;
-  if (InsideRepository(rex::filesystem::GetExecutableFolder(), repository) &&
+  if (InsideRepository(rex::platform::GetExecutableFolder(), repository) &&
       std::filesystem::exists(repository / GAME_XEX)) {
     return repository;
   }
@@ -235,104 +178,26 @@ std::filesystem::path DefaultGameRoot() {
   return next_to_exe;
 }
 
-void ConfigureUserData(std::filesystem::path& user_data_root, std::filesystem::path& cache_root) {
-  if (!rex::cvar::Query<std::string>("user_data_root").empty()) {
-    return;  // chosen on the command line
-  }
-  std::filesystem::path portable = rex::filesystem::GetExecutableFolder() / "userdata";
-  std::error_code ec;
-  std::filesystem::create_directories(portable, ec);
-  // Writable? Logging is not set up yet: the folder in use is logged later
-  // (TbrbApp::SetupEnvironment).
-  std::filesystem::path probe = portable / ".write_test";
-  {
-    std::ofstream f(probe, std::ios::binary);
-    if (!f) {
-      return;
+rex::Result<void> SetDefaults(rex::SettingsRegistry& registry) {
+  // A driver's setting (gpu.d3d12.*, gpu.xenos.*) registers when its driver starts, after this: the registry keeps the
+  // value until then. A value the registry refuses is logged; the SDK's default stays.
+  auto set = [&registry](std::string_view name, std::string_view value) {
+    if (rex::Result<void> result = registry.SetText(rex::SettingLayer::kTitle, name, value); !result) {
+      REXLOG_WARN("[startup] default {} = \"{}\" not set: {}", name, value, result.error().GetDescription());
     }
-  }
-  std::filesystem::remove(probe, ec);
-  user_data_root = portable;
-  if (rex::cvar::Query<std::string>("cache_root").empty()) {
-    cache_root = portable / "cache";
-  }
-}
-
-void ConfigureProfile(const std::filesystem::path& user_data_root) {
-  if (!REXCVAR_GET(profile_root).empty()) {
-    return;  // chosen on the command line
-  }
-  if (std::optional<launcher::profiles::GameProfile> profile = launcher::profiles::ForGame(user_data_root)) {
-    std::u8string folder = profile->folder.u8string();
-    REXCVAR_SET(profile_root, std::string(folder.begin(), folder.end()));
-    if (REXCVAR_GET(profile_name).empty()) {
-      REXCVAR_SET(profile_name, profile->name);
-    }
-  }
-}
-
-// Creates tbrb.toml with the defaults, or appends to an existing one the settings (with their
-// comments) it does not mention, so that a setting added in a newer build takes effect without
-// deleting the user's file. A setting the file has, with any value, is left alone.
-void EnsureDefaultConfig(const std::filesystem::path& config_path) {
-  // Logging is not initialized yet (the config sets it up): nothing to log here.
-  std::string existing;
-  if (std::filesystem::exists(config_path)) {
-    std::ifstream in(config_path, std::ios::binary);
-    existing.assign((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-  } else {
-    std::ofstream f(config_path, std::ios::binary);
-    f << kDefaultConfig;
-    return;
-  }
-  auto has_key = [&existing](const std::string& key) {
-    size_t pos = 0;
-    while ((pos = existing.find(key, pos)) != std::string::npos) {
-      size_t line_start = existing.rfind('\n', pos);
-      line_start = line_start == std::string::npos ? 0 : line_start + 1;
-      size_t after = pos + key.size();
-      bool only_spaces_before = existing.find_first_not_of(" \t", line_start) == pos;
-      size_t next = existing.find_first_not_of(" \t", after);
-      if (only_spaces_before && next != std::string::npos && existing[next] == '=') {
-        return true;
-      }
-      pos = after;
-    }
-    return false;
   };
-  std::string missing;
-  std::string comments;
-  std::istringstream defaults(kDefaultConfig);
-  std::string line;
-  while (std::getline(defaults, line)) {
-    if (line.empty()) {
-      comments.clear();
-      continue;
-    }
-    if (line[0] == '#') {
-      comments += line + '\n';
-      continue;
-    }
-    size_t eq = line.find('=');
-    if (eq == std::string::npos) {
-      comments.clear();
-      continue;
-    }
-    std::string key = line.substr(0, eq);
-    key.erase(key.find_last_not_of(" \t") + 1);
-    if (!has_key(key)) {
-      missing += comments + line + '\n';
-    }
-    comments.clear();
+  // The window's title (the SDK's: the program's name and its build).
+  set("ui.title", GAME_TITLE);
+  // User data (profile, saves, achievements, shader cache) in userdata\ next to the executable, as before SDK 0.13
+  // (whose default is user\): the whole game in one folder. app.root is the executable's folder, or the SDK's
+  // %APPDATA%\tbrb when that folder cannot be written (for example under Program Files).
+  set("app.user_root", "{app.root}/userdata");
+  const std::u8string game_root = DefaultGameRoot().generic_u8string();
+  set("title.game_root", std::string_view(reinterpret_cast<const char*>(game_root.data()), game_root.size()));
+  for (const Default& entry : kDefaults) {
+    set(entry.name, entry.value);
   }
-  if (missing.empty()) {
-    return;
-  }
-  std::ofstream f(config_path, std::ios::binary | std::ios::app);
-  if (!existing.empty() && existing.back() != '\n') {
-    f << '\n';
-  }
-  f << missing;
+  return rex::Ok();
 }
 
 bool CheckGameFiles(const std::filesystem::path& game_root) {

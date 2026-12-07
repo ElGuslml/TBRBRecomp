@@ -7,8 +7,7 @@
 #include <memory>
 
 namespace rex::ui {
-class ImGuiDialog;
-class ImGuiDrawer;
+class IDialog;
 }  // namespace rex::ui
 
 namespace tbrb {
@@ -21,7 +20,8 @@ void SetOutputSize(uint32_t width, uint32_t height);
 // The factor the cameras are widened by: the screen's aspect ratio over 16:9, 1 when not widened.
 double AspectFactor();
 
-// The bars outside a song, a dialog that stays for the session (ReXApp::OnCreateDialogs; destroyed in OnShutdown).
-std::unique_ptr<rex::ui::ImGuiDialog> CreateMenuBars(rex::ui::ImGuiDrawer* drawer);
+// The bars outside a song, a dialog that stays for the session (added to the UI system in TbrbApp::OnInit). It also
+// reports the output's size (SetOutputSize) as it draws.
+std::unique_ptr<rex::ui::IDialog> CreateMenuBars();
 
 }  // namespace tbrb

@@ -32,9 +32,9 @@
 // every SyncPlayback: it still runs, silent. The pitch detection reads its own rings: unchanged.
 
 #include "framerate.h"
+#include "settings.h"
 
-#include <rex/cvar.h>
-#include <rex/hook.h>
+#include <rex/ppc/hook.h>
 #include <rex/ppc/context.h>
 
 #include <algorithm>
@@ -44,12 +44,6 @@
 #include <unordered_map>
 #include <vector>
 
-REXCVAR_DEFINE_BOOL(tbrb_mic_prefilter, true, "TBRB",
-                    "The pitch detector's input low-passed at 2.7 kHz first (false: as the game reads it, with what a PC "
-                    "microphone records above 3 kHz folded into the detector's band)");
-REXCVAR_DEFINE_BOOL(tbrb_mic_monitor, true, "TBRB",
-                    "The singer's voice played back through the game's sound, as on the console (false: silent, so that "
-                    "a microphone near speakers does not feed back; singing and scoring unchanged)");
 
 namespace {
 
@@ -105,7 +99,7 @@ REX_EXTERN(__imp__sub_8299CB60);
 REX_HOOK_RAW(sub_8299B698) {
   const uint32_t samples = ctx.r4.u32;
   const uint32_t count = std::min(ctx.r5.u32, kMaxSamples);
-  if (!REXCVAR_GET(tbrb_mic_prefilter) || !samples || !count) {
+  if (!tbrb::GetSettings().mic_prefilter.Get() || !samples || !count) {
     __imp__sub_8299B698(ctx, base);
     return;
   }
@@ -165,7 +159,7 @@ REX_EXTERN(sub_824D2400);
 REX_HOOK_RAW(sub_824CCEA8) {
   const uint32_t mic = ctx.r3.u32;
   __imp__sub_824CCEA8(ctx, base);
-  if (REXCVAR_GET(tbrb_mic_monitor)) return;
+  if (tbrb::GetSettings().mic_monitor.Get()) return;
   base[mic + kMicMute] = 1;
   const uint32_t voice = LoadWord(base, mic + kMicVoice);
   if (voice) {
@@ -181,7 +175,7 @@ REX_HOOK_RAW(sub_824CCEA8) {
 
 // MicXbox::SyncPlayback (r3 = MicXbox): off, the monitor's volume 0 at every poll.
 REX_HOOK_RAW(sub_824CB388) {
-  if (!REXCVAR_GET(tbrb_mic_monitor)) base[ctx.r3.u32 + kMicMute] = 1;
+  if (!tbrb::GetSettings().mic_monitor.Get()) base[ctx.r3.u32 + kMicMute] = 1;
   __imp__sub_824CB388(ctx, base);
 }
 

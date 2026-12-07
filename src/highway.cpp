@@ -47,9 +47,10 @@
 //     against the console's at the same size, so they cross it at the console's speed on the screen; practice's own
 //     speeds / s.
 
-#include <rex/cvar.h>
-#include <rex/hook.h>
-#include <rex/logging.h>
+#include "settings.h"
+
+#include <rex/ppc/hook.h>
+#include <rex/logging/log_category.h>
 #include <rex/ppc/context.h>
 
 #include <algorithm>
@@ -60,21 +61,6 @@
 #include <mutex>
 #include <string_view>
 
-REXCVAR_DEFINE_INT32(tbrb_highway_scale, 100, "TBRB",
-                     "The note highway's size with one player, in percent (80-120 in the launcher; it shrinks and grows "
-                     "from the strike line); 100 = as on the console");
-REXCVAR_DEFINE_INT32(tbrb_highway_length, 100, "TBRB",
-                     "The note highway's length in time, in percent (100, 125 or 150): the notes seen that much "
-                     "earlier, the console's highway continued in its own perspective, at the same speed at the strike "
-                     "line (at most where the highway's lanes end: 1.5 times with one player, 1.31 with two, 1.09 with "
-                     "three); 100 = as on the console");
-REXCVAR_DEFINE_INT32(tbrb_highway_perspective, 100, "TBRB",
-                     "The note highway's perspective, in percent of the console's (25-150 in the launcher): below 100 "
-                     "flatter, as seen from farther, above 100 steeper; 100 = as on the console");
-REXCVAR_DEFINE_BOOL(tbrb_highway_keep_speed, false, "TBRB",
-                    "With a highway perspective other than 100, the notes reach the strike line at the console's speed "
-                    "on the screen: the time on the highway multiplied by the perspective's speed there (shorter below "
-                    "100, longer above); false = the console's times");
 
 namespace {
 
@@ -277,10 +263,10 @@ REX_EXTERN(__imp__sub_824DE068);
 REX_HOOK_RAW(sub_82604810) {
   const uint32_t panel = ctx.r3.u32;
   const uint32_t config = ctx.r4.u32;
-  const int32_t length_percent = std::clamp(REXCVAR_GET(tbrb_highway_length), 100, 300);
-  const int32_t perspective_percent = std::clamp(REXCVAR_GET(tbrb_highway_perspective), 10, 200);
-  const int32_t scale_asked = std::clamp(REXCVAR_GET(tbrb_highway_scale), 50, 150);
-  const bool keep_speed = REXCVAR_GET(tbrb_highway_keep_speed);
+  const int32_t length_percent = std::clamp(tbrb::GetSettings().highway_length.Get(), 100, 300);
+  const int32_t perspective_percent = std::clamp(tbrb::GetSettings().highway_perspective.Get(), 10, 200);
+  const int32_t scale_asked = std::clamp(tbrb::GetSettings().highway_scale.Get(), 50, 150);
+  const bool keep_speed = tbrb::GetSettings().highway_keep_speed.Get();
   if (config == 0 || (length_percent == 100 && perspective_percent == 100 && scale_asked == 100)) {
     SetPanelFactor(panel, 1.0);
     {

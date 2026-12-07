@@ -1,4 +1,5 @@
-// tbrb - quitting from the title screen with B (the SDK's quit prompt, rex/ui/overlay/quit_prompt.h; docs/quit-prompt.md).
+// tbrb - quitting from the title screen with B (the SDK's quit prompt, rex::ui::IUISystem::SetQuitPromptCondition;
+// docs/quit-prompt.md).
 //
 // The title ("PRESS START") is the UI screen `splash_screen` (ui/splash/splash.dta): its panel `splash_panel` takes only
 // Start, and the screen has no `back`, so B does nothing there on the console. The main menu, `main_screen`
@@ -18,10 +19,9 @@
 
 #include "quit_prompt.h"
 
-#include <rex/logging.h>
-#include <rex/system/kernel_state.h>
-#include <rex/system/xmemory.h>
-#include <rex/ui/overlay/quit_prompt.h>
+#include <rex/logging/log_category.h>
+#include <rex/kernel/title_runtime.h>
+#include <rex/ui/ui_system.h>
 
 #include <cstdint>
 #include <cstring>
@@ -44,8 +44,8 @@ uint32_t Load32(const uint8_t* base, uint32_t address) {
 }
 
 bool OnTitleScreen() {
-  auto* kernel = rex::system::kernel_state();
-  const uint8_t* base = kernel && kernel->memory() ? kernel->memory()->virtual_membase() : nullptr;
+  rex::kernel::TitleRuntime* runtime = REX_RUNTIME();
+  const uint8_t* base = runtime ? runtime->GetMembase().GetBase() : nullptr;
   if (!base) return false;
   const uint32_t ui = Load32(base, kTheUIPointer);
   if (ui == 0) return false;
@@ -61,10 +61,10 @@ bool OnTitleScreen() {
 
 namespace tbrb {
 
-void RegisterQuitPrompt() {
+void RegisterQuitPrompt(rex::ui::IUISystem& ui) {
   static std::once_flag once;
-  std::call_once(once, [] {
-    rex::ui::SetQuitPromptCondition(OnTitleScreen);
+  std::call_once(once, [&ui] {
+    ui.SetQuitPromptCondition(OnTitleScreen);
     REXLOG_INFO("[quit_prompt] B on the title screen (splash_screen) asks whether to quit");
   });
 }

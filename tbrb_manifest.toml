@@ -3,7 +3,7 @@
 
 [project]
 name = "tbrb"
-sdk_version = "0.10.0"
+sdk_version = "0.13.1"
 game_root = "assets"
 
 [entrypoint]

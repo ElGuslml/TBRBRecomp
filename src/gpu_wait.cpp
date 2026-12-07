@@ -10,19 +10,14 @@
 // sleeps in slices, as Rock Band 2's, Kameo's, GRAW's, POTCAWE's and the Guitar Hero games' do (Guitar Hero 5's
 // GH5GpuWaitHook on the same function).
 
-#include <rex/cvar.h>
-#include <rex/thread.h>
+#include "settings.h"
 
 #include <immintrin.h>
 
 #include <algorithm>
 #include <chrono>
 
-REXCVAR_DEFINE_INT32(tbrb_gpu_wait_sleep_us, 200, "TBRB",
-                     "Game waiting for the GPU: sleep this many microseconds per check once the wait is longer "
-                     "than tbrb_gpu_wait_spin_us (0 = busy wait, as on the console)");
-REXCVAR_DEFINE_INT32(tbrb_gpu_wait_spin_us, 100, "TBRB",
-                     "Game waiting for the GPU: busy-wait this long before sleeping");
+#include <rex/platform/thread.h>
 
 namespace {
 
@@ -43,7 +38,7 @@ thread_local WaitState t_gpu_wait;
 
 // [[midasm_hook]] at the entry of sub_826665D8: a check of a D3D wait for the GPU whose condition is still false.
 void TBRBGpuWaitHook() {
-  const int32_t sleep_us = REXCVAR_GET(tbrb_gpu_wait_sleep_us);
+  const int32_t sleep_us = tbrb::GetSettings().gpu_wait_sleep_us.Get();
   if (sleep_us <= 0) {
     return;
   }
@@ -53,11 +48,12 @@ void TBRBGpuWaitHook() {
     state.start = now;
   }
   state.last = now;
-  const int32_t spin_us = std::max(0, REXCVAR_GET(tbrb_gpu_wait_spin_us));
+  const int32_t spin_us = std::max(0, tbrb::GetSettings().gpu_wait_spin_us.Get());
   if (now - state.start < std::chrono::microseconds(spin_us)) {
     _mm_pause();
     return;
   }
-  rex::thread::PreciseSleep(std::chrono::microseconds(sleep_us));
+  // On the timer alone: SleepFor would spin its last 250 us, a core's worth of CPU over a wait in slices.
+  rex::platform::SleepOnTimer(std::chrono::microseconds(sleep_us));
   state.last = Clock::now();
 }

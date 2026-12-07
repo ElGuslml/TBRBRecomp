@@ -22,8 +22,9 @@
 // The hook keeps the barrier and counts its rounds: a thread that arrives last ends the round, and one that waits
 // leaves when the round it arrived in has ended, however late it looks. The guest's bytes are not used.
 
-#include <rex/cvar.h>
-#include <rex/hook.h>
+#include "settings.h"
+
+#include <rex/ppc/hook.h>
 #include <rex/ppc/context.h>
 
 #include <immintrin.h>
@@ -34,9 +35,6 @@
 #include <cstring>
 #include <mutex>
 
-REXCVAR_DEFINE_BOOL(tbrb_audio_barrier_rounds, true, "TBRB",
-                    "The audio mixer's threads meet at their barrier by counted rounds (false: the game's own bytes, "
-                    "which can leave both threads spinning for good and the audio stopped)");
 
 namespace {
 
@@ -67,7 +65,7 @@ REX_EXTERN(__imp__sub_82646F68);
 // The mixer's barrier: r3 the engine, r4 the barrier's eight bytes.
 REX_HOOK_RAW(sub_82646F68) {
   const uint32_t engine = ctx.r3.u32;
-  if (!REXCVAR_GET(tbrb_audio_barrier_rounds) || LoadWord(base, engine + kEngineThreads) == 0) {
+  if (!tbrb::GetSettings().audio_barrier_rounds.Get() || LoadWord(base, engine + kEngineThreads) == 0) {
     __imp__sub_82646F68(ctx, base);
     return;
   }

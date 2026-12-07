@@ -68,9 +68,10 @@
 // by any script), so with the cameras widened the horizontal blur would cover the factor more of the scene's
 // proportions than the vertical one. The horizontal pass gets the width scale divided by the factor for its call.
 
-#include <rex/cvar.h>
-#include <rex/hook.h>
-#include <rex/logging.h>
+#include "settings.h"
+
+#include <rex/ppc/hook.h>
+#include <rex/logging/log_category.h>
 #include <rex/ppc/context.h>
 
 #include "framerate.h"
@@ -83,25 +84,6 @@
 #include <cstring>
 #include <string>
 
-REXCVAR_DEFINE_BOOL(tbrb_fx_bloom, true, "TBRB",
-                    "Screen effects: the bloom, the glow around lights and bright surfaces; false = off");
-REXCVAR_DEFINE_BOOL(tbrb_fx_depth_of_field, true, "TBRB",
-                    "Screen effects: the depth of field, the background blurred in some camera shots; false = off");
-REXCVAR_DEFINE_BOOL(tbrb_fx_color, true, "TBRB",
-                    "Screen effects: the venues' color looks (black and white, sepia, negative, photocopy, posterize, "
-                    "gradient maps, tints and contrast), the exposure flicker of some film looks and the fades to "
-                    "black or white at a song's end; false = off");
-REXCVAR_DEFINE_BOOL(tbrb_fx_grain, true, "TBRB", "Screen effects: the film grain over the image; false = off");
-REXCVAR_DEFINE_BOOL(tbrb_fx_trails, true, "TBRB",
-                    "Screen effects: the trails, ghost images left behind what moves (the previous frame blended in, "
-                    "the light trails and the video feedback rings of some looks); false = off");
-REXCVAR_DEFINE_BOOL(tbrb_fx_low_fps, false, "TBRB",
-                    "Screen effects: the emulated film frame rate of the venues' looks (the stage's picture updated "
-                    "30 times a second, as on the console); false (the default) = the full frame rate, the stage "
-                    "drawn in every frame as the note highway");
-REXCVAR_DEFINE_INT32(tbrb_fx_depth_of_field_strength, 100, "TBRB",
-                     "Screen effects: the depth of field's strength in percent (100, 75, 50 or 25 in the launcher): "
-                     "how much the camera shots blur what is out of focus; 100 = as on the console");
 
 namespace {
 
@@ -176,12 +158,12 @@ void LogSettings() {
   auto add = [&](bool on, const char* name) {
     if (!on) off += off.empty() ? name : std::string(", ") + name;
   };
-  add(REXCVAR_GET(tbrb_fx_bloom), "bloom");
-  add(REXCVAR_GET(tbrb_fx_depth_of_field), "depth of field");
-  add(REXCVAR_GET(tbrb_fx_color), "color looks");
-  add(REXCVAR_GET(tbrb_fx_grain), "grain");
-  add(REXCVAR_GET(tbrb_fx_trails), "trails");
-  add(REXCVAR_GET(tbrb_fx_low_fps), "low frame rate");
+  add(tbrb::GetSettings().fx_bloom.Get(), "bloom");
+  add(tbrb::GetSettings().fx_depth_of_field.Get(), "depth of field");
+  add(tbrb::GetSettings().fx_color.Get(), "color looks");
+  add(tbrb::GetSettings().fx_grain.Get(), "grain");
+  add(tbrb::GetSettings().fx_trails.Get(), "trails");
+  add(tbrb::GetSettings().fx_low_fps.Get(), "low frame rate");
   REXLOG_INFO("[screen fx] {}", off.empty() ? std::string("every effect on") : "off: " + off);
 }
 
@@ -195,18 +177,18 @@ REX_HOOK_RAW(sub_82444588) {
   LogSettings();
   const uint32_t look = ctx.r3.u32 - kPostProcessorOffset;
   Overrides overrides(base, look);
-  if (!REXCVAR_GET(tbrb_fx_bloom)) {
+  if (!tbrb::GetSettings().fx_bloom.Get()) {
     // Either turns the bloom's passes on (sub_824431C0).
     overrides.SetFloat(kBloomIntensity, 0.0f);
     overrides.SetFloat(kBloomColorAlpha, 0.0f);
   }
-  if (!REXCVAR_GET(tbrb_fx_grain)) overrides.SetFloat(kNoiseIntensity, 0.0f);
-  if (!REXCVAR_GET(tbrb_fx_trails)) {
+  if (!tbrb::GetSettings().fx_grain.Get()) overrides.SetFloat(kNoiseIntensity, 0.0f);
+  if (!tbrb::GetSettings().fx_trails.Get()) {
     overrides.SetFloat(kHallOfTimeRate, 0.0f);
     overrides.SetFloat(kMotionBlurBlend, 0.0f);
     overrides.SetFloat(kLightTrailDuration, 0.0f);
   }
-  if (!REXCVAR_GET(tbrb_fx_color)) {
+  if (!tbrb::GetSettings().fx_color.Get()) {
     // The identity sub_8241CE58 tests for: no hue, saturation, lightness, contrast or brightness change, the levels
     // from black to white in and out, and the flicker's factor 1 (its intensity's maximum 0: sub_8241C5F0 then sets
     // it to 1); no posterize, no luminance map, no gradient map.
@@ -228,7 +210,7 @@ REX_HOOK_RAW(sub_82444588) {
 // NgDOFProc's DoPost: the depth of field's passes.
 REX_HOOK_RAW(sub_82496E38) {
   const uint32_t dof = ctx.r3.u32;
-  if (REXCVAR_GET(tbrb_fx_depth_of_field) || base[dof + kDofEnabled] == 0) {
+  if (tbrb::GetSettings().fx_depth_of_field.Get() || base[dof + kDofEnabled] == 0) {
     __imp__sub_82496E38(ctx, base);
     return;
   }
@@ -244,7 +226,7 @@ REX_EXTERN(__imp__sub_82496768);
 // NgDOFProc::Set (r3 the object, r4 the camera, f1 focal distance, f2 blur depth, f3 max_blur, f4 min_blur): the
 // strength scales the blur.
 REX_HOOK_RAW(sub_82496CE0) {
-  const int32_t strength = std::clamp(REXCVAR_GET(tbrb_fx_depth_of_field_strength), 0, 100);
+  const int32_t strength = std::clamp(tbrb::GetSettings().fx_depth_of_field_strength.Get(), 0, 100);
   if (strength != 100) {
     const double scale = strength / 100.0;
     ctx.f3.f64 *= scale;
@@ -274,7 +256,7 @@ REX_HOOK_RAW(sub_82496768) {
 // vertical blank's rate: sub_8241BEC8 holds the stage for round(120 / fps) half frames, 2 frames for this game's 30,
 // which is 30 a second at 60 frames a second only (src/framerate.cpp).
 void TBRBLowFpsHook(PPCRegister& f0) {
-  if (!REXCVAR_GET(tbrb_fx_low_fps)) {
+  if (!tbrb::GetSettings().fx_low_fps.Get()) {
     f0.f64 = 0.0;
     return;
   }

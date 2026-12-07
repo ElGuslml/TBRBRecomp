@@ -20,18 +20,16 @@
 // Rock Band 2 does the same with its GemPlayer sub_825D8E38 and VocalPlayer sub_825FA930 (BandUser at player+136, the
 // byte at +176, BandUserMgr [0x82B0787C]).
 
-#include <rex/cvar.h>
-#include <rex/hook.h>
-#include <rex/logging.h>
+#include "settings.h"
+
+#include <rex/ppc/hook.h>
+#include <rex/logging/log_category.h>
 #include <rex/ppc/context.h>
 
 #include <cstdint>
 #include <cstring>
 #include <string>
 
-REXCVAR_DEFINE_STRING(tbrb_autoplay, "none", "TBRB",
-                      "Autoplay: none (as on the console), others (every player but the first one plays by itself), "
-                      "all (every player, vocals included)");
 
 namespace {
 
@@ -50,7 +48,7 @@ enum class Mode { kNone, kOthers, kAll };
 
 Mode GetMode() {
   static const Mode mode = [] {
-    const std::string value = REXCVAR_GET(tbrb_autoplay);
+    const std::string value = tbrb::GetSettings().autoplay.Get();
     const Mode m = value == "all" ? Mode::kAll : value == "others" ? Mode::kOthers : Mode::kNone;
     if (m != Mode::kNone) REXLOG_INFO("[autoplay] {}", m == Mode::kAll ? "every player" : "every player but the first");
     return m;

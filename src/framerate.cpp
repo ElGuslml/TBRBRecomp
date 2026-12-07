@@ -42,12 +42,11 @@
 //   The hook runs a slot once per 1/60 s of frames.
 
 #include "framerate.h"
+#include "settings.h"
 
-#include <rex/cvar.h>
-#include <rex/hook.h>
+#include <rex/ppc/hook.h>
 #include <rex/ppc/context.h>
-#include <rex/system/kernel_state.h>
-#include <rex/system/xmemory.h>
+#include <rex/kernel/title_runtime.h>
 
 #include <algorithm>
 #include <chrono>
@@ -55,13 +54,6 @@
 #include <cstring>
 #include <unordered_map>
 #include <vector>
-
-REXCVAR_DEFINE_INT32(tbrb_frame_rate, 60, "TBRB",
-                     "Frame rate: 60 as on the console, or 120, 144, 160, 165 or 240: the emulated vertical blank runs "
-                     "at that rate (video_mode_refresh_rate, set at startup) and the game presents on every one; its "
-                     "clocks are real time, so it keeps its speed");
-
-REXCVAR_DECLARE(bool, tbrb_fx_low_fps);  // src/screen_fx.cpp: the looks' emulated film frame rate
 
 namespace tbrb {
 
@@ -71,8 +63,14 @@ double VblankRate() {
   const auto now = std::chrono::steady_clock::now();
   if (read == std::chrono::steady_clock::time_point{} || now - read > std::chrono::seconds(1)) {
     read = now;
-    rate = rex::cvar::Query<bool>("vsync") ? std::clamp(rex::cvar::Query<double>("video_mode_refresh_rate"), 24.0, 240.0)
-                                           : 1000.0;
+    // The vertical blank's rate (the SDK's GPU VSync thread): gpu.vblank_rate, or the video mode's refresh rate when
+    // it is 0; without V-Sync a tick every millisecond.
+    if (SettingValue<bool>("gpu.vsync", true)) {
+      const double vblank = SettingValue<double>("gpu.vblank_rate", 0.0);
+      rate = std::clamp(vblank > 0.0 ? vblank : SettingValue<double>("ui.video_mode_refresh_rate", 60.0), 24.0, 1000.0);
+    } else {
+      rate = 1000.0;
+    }
   }
   return rate;
 }
@@ -82,8 +80,8 @@ double VblankRate() {
 namespace {
 
 uint8_t* GuestBase() {
-  auto* kernel = rex::system::kernel_state();
-  return kernel && kernel->memory() ? kernel->memory()->virtual_membase() : nullptr;
+  rex::kernel::TitleRuntime* runtime = REX_RUNTIME();
+  return runtime ? runtime->GetMembase().GetBase() : nullptr;
 }
 
 constexpr uint32_t kCurrentLook = 0x82ACC198;  // RndPostProc's selected look (sub_8241BCD8)
@@ -134,7 +132,7 @@ float LookFps(const uint8_t* base) {
 
 // Whether the characters are updated at the look's emulated rate (the film frame rate on and the look has one), not in
 // every frame.
-bool CharactersAtLookRate(const uint8_t* base) { return REXCVAR_GET(tbrb_fx_low_fps) && LookFps(base) > 0.0f; }
+bool CharactersAtLookRate(const uint8_t* base) { return tbrb::GetSettings().fx_low_fps.Get() && LookFps(base) > 0.0f; }
 
 bool AboveSixty() { return tbrb::VblankRate() > 60.5; }
 

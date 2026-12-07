@@ -1,10 +1,8 @@
 # TBRBRecomp - static recompilation of The Beatles: Rock Band (Xbox 360), built on the ReXGlue SDK, drawn by the SDK's Xenos
-# emulation (and, once integrated, by NativeXRenderer: native_x_renderer/, a submodule).
+# emulation or by NativeXRenderer (native_x_renderer/, a submodule).
 #
-# The SDK is the thirdparty/rexglue-sdk git submodule: ElGuslml/rexglue-sdk, branch recomp, the official
-# nightly of 2026-10-02 (v0.10.0 and 24 later commits) with the changes these projects and NativeXRenderer
-# need, one commit each (RECOMP.md there).
-# SDK boilerplate lives in generated/rexglue.cmake.
+# The SDK is the thirdparty/rexglue-sdk git submodule: ElGuslml/rexglue-sdk. Branch feat/sdk-0.13: upstream's v0.13.1
+# with the changes these projects need, one commit each (local_docs/19-sdk-0.13.md while they are ported).
 
 cmake_minimum_required(VERSION 3.25)
 project(tbrb LANGUAGES C CXX)
@@ -19,51 +17,25 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang" AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x
     add_compile_options(-march=x86-64-v2)
 endif()
 
-# Build the SDK from the submodule. RECOMP.md marks the recomp branch: a checkout of the official SDK lacks
-# its changes and would not build this project.
+# Build the SDK from the submodule.
 set(REXSDK_DIR "${CMAKE_CURRENT_SOURCE_DIR}/thirdparty/rexglue-sdk" CACHE PATH
     "Path to the rexglue-sdk source tree" FORCE)
-if(NOT EXISTS "${REXSDK_DIR}/RECOMP.md")
+if(NOT EXISTS "${REXSDK_DIR}/CMakeLists.txt")
     message(FATAL_ERROR
-        "The ReXGlue SDK submodule (${REXSDK_DIR}) is missing or not on the recomp branch of "
-        "ElGuslml/rexglue-sdk. Run: git submodule sync && git submodule update --init --recursive --force")
+        "The ReXGlue SDK submodule (${REXSDK_DIR}) is missing. Run: "
+        "git submodule sync && git submodule update --init --recursive --force")
 endif()
+add_subdirectory("${REXSDK_DIR}" rexglue-sdk)
+rexglue_project(tbrb OUTPUT_DIR generated/default)
 
-# Both graphics backends: D3D12 and Vulkan.
-if(WIN32)
-    set(REXGLUE_USE_D3D12 ON CACHE BOOL "Enable the D3D12 graphics backend")
-endif()
-set(REXGLUE_USE_VULKAN ON CACHE BOOL "Enable the Vulkan graphics backend")
+# SDK 0.13 (feat/sdk-0.13): NativeXRenderer and the launcher come back once they are moved to it (NativeXRenderer as a
+# graphics driver of its own; the launcher reading and writing SDK 0.13's setting names). Off until then.
+option(TBRB_WITH_NATIVE_X_RENDERER "Build NativeXRenderer into the game (not on SDK 0.13 yet)" OFF)
+option(TBRB_WITH_LAUNCHER "Build The Beatles Rock Band Launcher (not on SDK 0.13 yet)" OFF)
 
-include(generated/rexglue.cmake)
-
-# The first build of a fresh tree runs the codegen, which writes generated/default/sources.cmake;
-# CMake has to configure again to pick up the generated sources (otherwise the link fails with
-# PPCImageConfig). A marker file holds the sources.cmake this configure saw and is a configure
-# dependency; it is refreshed with copy_if_different after the codegen, so it only changes (and
-# triggers a new configure) when the list of generated sources changes. Ninja brings configure
-# dependencies up to date before building anything else, so the first build runs the codegen,
-# configures again and goes on within the same command. (The codegen stamp itself cannot be the
-# dependency: the codegen touches it on every run.)
-set(TBRB_CODEGEN_DIR "${CMAKE_CURRENT_SOURCE_DIR}/generated/default")
-set(TBRB_SOURCES_MARKER "${TBRB_CODEGEN_DIR}/sources.cmake.configured")
-if(EXISTS "${TBRB_CODEGEN_DIR}/sources.cmake")
-    file(COPY_FILE "${TBRB_CODEGEN_DIR}/sources.cmake" "${TBRB_SOURCES_MARKER}" ONLY_IF_DIFFERENT)
-elseif(NOT EXISTS "${TBRB_SOURCES_MARKER}")
-    file(WRITE "${TBRB_SOURCES_MARKER}" "")
-endif()
-add_custom_command(
-    OUTPUT "${TBRB_SOURCES_MARKER}"
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-            "${TBRB_CODEGEN_DIR}/sources.cmake" "${TBRB_SOURCES_MARKER}"
-    DEPENDS "${TBRB_CODEGEN_DIR}/codegen.build.stamp"
-    COMMENT "Checking the list of generated sources"
-    VERBATIM)
-add_custom_target(tbrb_sources_marker DEPENDS "${TBRB_SOURCES_MARKER}")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${TBRB_SOURCES_MARKER}")
-
-# Sources
-set(TBRB_SOURCES
+# The game's own code (src/): its patches and hooks, in an OBJECT library (never STATIC: an archive drops the
+# REX_HOOK_RAW symbols). src/main.cpp stays on the executable.
+set(TBRB_HOST_SOURCES
     src/ark.cpp
     src/audio_barrier.cpp
     src/autoplay.cpp
@@ -74,45 +46,46 @@ set(TBRB_SOURCES
     src/gpu_wait.cpp
     src/highway.cpp
     src/intro.cpp
-    src/main.cpp
-    src/native_x_renderer_tbrb.cpp
     src/options.cpp
     src/quit_prompt.cpp
     src/screen_fx.cpp
+    src/settings.cpp
     src/startup.cpp
     src/vocals.cpp
     src/widescreen.cpp
 )
+if(TBRB_WITH_NATIVE_X_RENDERER)
+    list(APPEND TBRB_HOST_SOURCES src/native_x_renderer_tbrb.cpp)
+endif()
+add_library(tbrb_common OBJECT ${TBRB_HOST_SOURCES})
+rexglue_setup_host_library(tbrb_common)
+# Game files: assets/ next to TBRBRecomp.exe (release layout) or, if absent, the repository's assets/.
+target_compile_definitions(tbrb_common PRIVATE
+    TBRB_DEFAULT_GAME_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/assets"
+    TBRB_WITH_NATIVE_X_RENDERER=$<BOOL:${TBRB_WITH_NATIVE_X_RENDERER}>)
 
 if(WIN32)
-    add_executable(tbrb WIN32 ${TBRB_SOURCES})
+    add_executable(tbrb WIN32 src/main.cpp)
 else()
-    add_executable(tbrb ${TBRB_SOURCES})
+    add_executable(tbrb src/main.cpp)
 endif()
+rexglue_setup_target(tbrb)
+target_link_libraries(tbrb PRIVATE tbrb_common)
+target_compile_definitions(tbrb PRIVATE TBRB_WITH_NATIVE_X_RENDERER=$<BOOL:${TBRB_WITH_NATIVE_X_RENDERER}>)
 
-rexglue_setup_target(tbrb GPU_PLUGINS xenos)
-add_dependencies(tbrb tbrb_sources_marker)
-
-# NativeXRenderer: the native renderer (native_x_renderer/README.md), built and linked from the start. Nothing
-# references it until the game side exists (src/native_x_renderer_tbrb.cpp: hooks and profile; the library's
-# docs/integrating-a-game.md), so the game draws on the Xenos path until then.
-add_subdirectory(native_x_renderer)
-target_link_libraries(tbrb PRIVATE native_x_renderer)
-# NVIDIA's DLSS runtime next to the executable.
-native_x_renderer_copy_runtime(tbrb)
+# NativeXRenderer: the native renderer (native_x_renderer/README.md; the game's side: src/native_x_renderer_tbrb.cpp,
+# hooks and profile).
+if(TBRB_WITH_NATIVE_X_RENDERER)
+    add_subdirectory(native_x_renderer)
+    target_link_libraries(tbrb_common PRIVATE native_x_renderer)
+    target_link_libraries(tbrb PRIVATE native_x_renderer)
+    # NVIDIA's DLSS runtime next to the executable.
+    native_x_renderer_copy_runtime(tbrb)
+endif()
 
 # The target and the app keep the short name "tbrb" (tbrb.toml, logs\tbrb_NNN.log); only the
 # executable gets a descriptive name.
 set_target_properties(tbrb PROPERTIES OUTPUT_NAME "TBRBRecomp")
-
-# With the SDK built from source, rexruntime does not pass the Dear ImGui include directory on to the
-# host target (the installed SDK ships imgui.h in include/); rex_app.cpp and tbrb_app.h need it. The
-# symbols still come from rexruntime.dll.
-target_include_directories(tbrb PRIVATE "${REXSDK_DIR}/thirdparty/imgui")
-
-# Game files: assets/ next to TBRBRecomp.exe (release layout) or, if absent, the repository's assets/.
-target_compile_definitions(tbrb PRIVATE
-    TBRB_DEFAULT_GAME_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/assets")
 
 # The Beatles Rock Band Launcher: the options, the first run from the player's ISO, the achievements and the updates, in a separate
 # executable so that TBRBRecomp.exe starts right away (for example from Steam Big Picture); "Play" starts the game, and the
@@ -124,7 +97,7 @@ set(RECOMP_LAUNCHER_DIR "${CMAKE_CURRENT_SOURCE_DIR}/recomp_launcher" CACHE PATH
 if(NOT EXISTS "${RECOMP_LAUNCHER_DIR}/RecompLauncher.cmake")
     message(FATAL_ERROR "The RecompLauncher submodule (${RECOMP_LAUNCHER_DIR}) is missing: git submodule update --init")
 endif()
-if(WIN32)
+if(WIN32 AND TBRB_WITH_LAUNCHER)
     include("${RECOMP_LAUNCHER_DIR}/RecompLauncher.cmake")
     recomp_launcher_add(tbrb_launcher
         OUTPUT_NAME "The Beatles Rock Band Launcher"
@@ -143,7 +116,9 @@ if(WIN32)
     target_sources(tbrb PRIVATE res/game.rc)
     if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/res/icon.ico")
         target_compile_definitions(tbrb PRIVATE RECOMP_HAS_ICON)
-        target_compile_definitions(tbrb_launcher PRIVATE RECOMP_HAS_ICON)
+        if(TARGET tbrb_launcher)
+            target_compile_definitions(tbrb_launcher PRIVATE RECOMP_HAS_ICON)
+        endif()
         set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
             "${CMAKE_CURRENT_SOURCE_DIR}/res/icon.ico")
     endif()

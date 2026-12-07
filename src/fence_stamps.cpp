@@ -15,41 +15,27 @@
 // the page (new vertex data) still faults and uploads it, the current stamp with it. tbrb_fence_stamps_unwatched =
 // false stores as the game does.
 
-#include <rex/cvar.h>
+#include "settings.h"
+
 #include <rex/ppc/context.h>
-#include <rex/system/kernel_state.h>
-#include <rex/system/xmemory.h>
 
-#include <bit>
 #include <cstdint>
-
-REXCVAR_DEFINE_BOOL(tbrb_fence_stamps_unwatched, true, "TBRB",
-                    "The fence D3D writes into a vertex or index buffer's header when SetStreamSource or SetIndices "
-                    "unbinds it is written where the renderers' page watches do not see it: no fault, and the page "
-                    "is not uploaded or compared again for it. false = the game's own store");
 
 namespace {
 
 // Writes `value` at `address` (guest virtual) through the physical view; false if it is not in physical memory (no
 // watch there: the game's store does it).
+//
+// SDK 0.13 (feat/sdk-0.13): its guest memory keeps the physical view private (GuestMemory's address space), so until
+// a way to reach it is decided (local_docs/19-sdk-0.13.md) the game's own store runs. Only a cost: the page is
+// uploaded or compared again; the bytes are the same.
 bool StoreUnwatched(uint32_t address, uint32_t value) {
-  if (!REXCVAR_GET(tbrb_fence_stamps_unwatched)) {
+  (void)address;
+  (void)value;
+  if (!tbrb::GetSettings().fence_stamps_unwatched.Get()) {
     return false;
   }
-  auto* kernel = rex::system::kernel_state();
-  rex::memory::Memory* memory = kernel ? kernel->memory() : nullptr;
-  if (!memory) {
-    return false;
-  }
-  if ((address & 3) != 0) {
-    return false;
-  }
-  const uint32_t physical = memory->GetPhysicalAddress(address);
-  if (physical == UINT32_MAX) {
-    return false;
-  }
-  *memory->TranslatePhysical<uint32_t*>(physical) = std::byteswap(value);  // guest memory is big-endian
-  return true;
+  return false;
 }
 
 }  // namespace

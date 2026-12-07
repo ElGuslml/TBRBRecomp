@@ -11,7 +11,7 @@
 
 #include "ark.h"
 
-#include <rex/logging.h>
+#include <rex/logging/log_category.h>
 
 #include <algorithm>
 #include <cstring>

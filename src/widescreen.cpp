@@ -32,16 +32,17 @@
 // first version read +44 and its bars stayed in the songs.)
 
 #include "widescreen.h"
+#include "settings.h"
 
 #include <imgui.h>
+#if TBRB_WITH_NATIVE_X_RENDERER
 #include <native_x_renderer/native_x_renderer.h>
-#include <rex/cvar.h>
-#include <rex/hook.h>
-#include <rex/logging.h>
+#endif
+#include <rex/kernel/title_runtime.h>
+#include <rex/logging/log_category.h>
 #include <rex/ppc/context.h>
-#include <rex/system/kernel_state.h>
-#include <rex/system/xmemory.h>
-#include <rex/ui/imgui_dialog.h>
+#include <rex/ppc/hook.h>
+#include <rex/ui/ui_system.h>
 
 #include <algorithm>
 #include <atomic>
@@ -49,13 +50,6 @@
 #include <cmath>
 #include <cstring>
 
-REXCVAR_DEFINE_BOOL(tbrb_ultrawide, false, "TBRB",
-                    "Ultrawide on the Xenos path: the game's 3D cameras see as much more at the sides as the window "
-                    "is wider than 16:9 (the presenter stretches the 1280x720 image: needs present_letterbox = false, "
-                    "which src/options.cpp sets). With NativeXRenderer, native_x_renderer_fill_screen does this instead");
-REXCVAR_DEFINE_BOOL(tbrb_menu_bars, true, "TBRB",
-                    "With ultrawide: black bars at the sides outside a song (the menus, the loading screens and the "
-                    "videos were made for 16:9); from the song's intro the stage fills the screen");
 
 namespace {
 
@@ -65,8 +59,8 @@ constexpr double kGuestAspect = 16.0 / 9.0;
 std::atomic<double> g_aspect_factor{1.0};
 
 uint8_t* GuestBase() {
-  auto* kernel = rex::system::kernel_state();
-  return kernel && kernel->memory() ? kernel->memory()->virtual_membase() : nullptr;
+  rex::kernel::TitleRuntime* runtime = REX_RUNTIME();
+  return runtime ? runtime->GetMembase().GetBase() : nullptr;
 }
 
 uint32_t LoadWord(const uint8_t* base, uint32_t address) {
@@ -103,24 +97,26 @@ bool InSong() {
 
 // Black over the sides of the image, beside its 16:9 middle (as wide as the image over the factor), while no song is
 // shown. The background draw list: under any dialog (the achievements' toasts, the keyboard).
-class MenuBarsDialog : public rex::ui::ImGuiDialog {
+class MenuBarsDialog : public rex::ui::DialogBase {
  public:
-  explicit MenuBarsDialog(rex::ui::ImGuiDrawer* drawer) : ImGuiDialog(drawer) {}
-  bool WantsContinuousPaint() override { return false; }
+  bool NeedsContinuousPaint() const override { return false; }
 
- protected:
-  void OnDraw(ImGuiIO& io) override {
+  bool Draw(ImGuiIO& io) override {
+    // The output's size in pixels (SDK 0.13 has no window resize hook for the app: the dialog sees every frame's).
+    tbrb::SetOutputSize(uint32_t(io.DisplaySize.x * io.DisplayFramebufferScale.x),
+                        uint32_t(io.DisplaySize.y * io.DisplayFramebufferScale.y));
     const double factor = g_aspect_factor.load(std::memory_order_relaxed);
-    if (factor <= 1.0 || !REXCVAR_GET(tbrb_menu_bars) || InSong()) return;
+    if (factor <= 1.0 || !tbrb::GetSettings().menu_bars.Get() || InSong()) return true;
     // The image as the presentation places it: as wide as the factor says, as large as fits the window (NativeXRenderer
     // may draw another aspect ratio than the window's, native_x_renderer_aspect, with bars of its own).
     const float width = io.DisplaySize.x, height = io.DisplaySize.y;
     const double image_height = std::min(double(height), double(width) / (kGuestAspect * factor));
     const float bar = std::floor(float((double(width) - image_height * kGuestAspect) * 0.5));
-    if (bar <= 0.0f) return;
+    if (bar <= 0.0f) return true;
     ImDrawList* draw = ImGui::GetBackgroundDrawList();
     draw->AddRectFilled(ImVec2(0.0f, 0.0f), ImVec2(bar, height), IM_COL32(0, 0, 0, 255));
     draw->AddRectFilled(ImVec2(width - bar, 0.0f), ImVec2(width, height), IM_COL32(0, 0, 0, 255));
+    return true;
   }
 };
 
@@ -130,6 +126,7 @@ namespace tbrb {
 
 void SetOutputSize(uint32_t width, uint32_t height) {
   double factor = 1.0;
+#if TBRB_WITH_NATIVE_X_RENDERER
   if (native_x_renderer::Renders()) {
     // NativeXRenderer renders at the output's aspect ratio when it fills it (the profile says these hooks widen the
     // cameras): the hooks follow its factor, whatever tbrb_ultrawide says. They widen views only.
@@ -145,7 +142,9 @@ void SetOutputSize(uint32_t width, uint32_t height) {
                     native);
       }
     }
-  } else if (REXCVAR_GET(tbrb_ultrawide) && width > 0 && height > 0) {
+  } else
+#endif
+  if (tbrb::GetSettings().ultrawide.Get() && width > 0 && height > 0) {
     double aspect = double(width) / double(height);
     if (aspect > kGuestAspect) factor = aspect / kGuestAspect;
   }
@@ -156,9 +155,7 @@ void SetOutputSize(uint32_t width, uint32_t height) {
 
 double AspectFactor() { return g_aspect_factor.load(std::memory_order_relaxed); }
 
-std::unique_ptr<rex::ui::ImGuiDialog> CreateMenuBars(rex::ui::ImGuiDrawer* drawer) {
-  return drawer ? std::make_unique<MenuBarsDialog>(drawer) : nullptr;
-}
+std::unique_ptr<rex::ui::IDialog> CreateMenuBars() { return std::make_unique<MenuBarsDialog>(); }
 
 }  // namespace tbrb
 

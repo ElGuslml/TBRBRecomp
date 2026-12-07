@@ -22,17 +22,15 @@
 //   while TheUI has no transition (a `movie_done` during one would be lost), and only for that panel's own movie.
 // Rock Band 2 does the same (its src/intro.cpp), but waits for its logos in each one's Show (Splash::WaitForMinTime).
 
-#include <rex/cvar.h>
-#include <rex/hook.h>
-#include <rex/logging.h>
+#include "settings.h"
+
+#include <rex/ppc/hook.h>
+#include <rex/logging/log_category.h>
 #include <rex/ppc/context.h>
 
 #include <cstdint>
 #include <cstring>
 
-REXCVAR_DEFINE_BOOL(tbrb_skip_intro, false, "TBRB",
-                    "Skip the intro: the logos end as soon as the game has loaded and the intro cinematic is not "
-                    "played, so the title screen comes right away; false = as on the console");
 
 namespace {
 
@@ -75,7 +73,7 @@ REX_EXTERN(__imp__sub_82385E30);
 REX_HOOK_RAW(sub_823F6848) {
   const uint32_t splash = ctx.r3.u32;
   __imp__sub_823F6848(ctx, base);
-  if (REXCVAR_GET(tbrb_skip_intro)) {
+  if (tbrb::GetSettings().skip_intro.Get()) {
     base[splash + kSplashWaitForSplash] = 0;
     REXLOG_INFO("[intro] the logos end once the game has loaded (tbrb_skip_intro)");
   }
@@ -85,7 +83,7 @@ REX_HOOK_RAW(sub_823F6848) {
 REX_HOOK_RAW(sub_823298A8) {
   const uint32_t panel = ctx.r3.u32;
   const bool skip =
-      g_cinematic_pending && REXCVAR_GET(tbrb_skip_intro) && NoTransition(base) && IsIntroPanel(base, panel);
+      g_cinematic_pending && tbrb::GetSettings().skip_intro.Get() && NoTransition(base) && IsIntroPanel(base, panel);
   t_intro_movie = skip ? panel + kPanelMovie : 0;
   __imp__sub_823298A8(ctx, base);
   t_intro_movie = 0;

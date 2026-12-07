@@ -33,13 +33,10 @@
 
 #include "controller_layout.h"
 
-#include <rex/hook.h>
-#include <rex/input/input_system.h>
-#include <rex/input/tap_strum.h>
-#include <rex/logging.h>
+#include <rex/ppc/hook.h>
+#include <rex/logging/log_category.h>
 #include <rex/ppc/context.h>
-#include <rex/system/kernel_state.h>
-#include <rex/system/xmemory.h>
+#include <rex/kernel/title_runtime.h>
 
 #include <algorithm>
 #include <array>
@@ -78,8 +75,8 @@ std::atomic<double> g_song_time{0.0};
 std::atomic<int64_t> g_song_moved{0};
 
 const uint8_t* GuestBase() {
-  auto* kernel = rex::system::kernel_state();
-  return kernel && kernel->memory() ? kernel->memory()->virtual_membase() : nullptr;
+  rex::kernel::TitleRuntime* runtime = REX_RUNTIME();
+  return runtime ? runtime->GetMembase().GetBase() : nullptr;
 }
 
 uint32_t Load32(const uint8_t* base, uint32_t address) {
@@ -155,7 +152,9 @@ REX_HOOK_RAW(sub_8225C6B8) {
   if (pad < 0 || pad >= kPorts) return;
   const std::string_view type = SymbolText(base, Load32(base, out));
   if (std::find(kGuitarTypes.begin(), kGuitarTypes.end(), type) == kGuitarTypes.end()) return;
-  const bool gh3 = rex::input::PlaysGh3Layout(uint32_t(pad));
+  // SDK 0.13 (feat/sdk-0.13): Guitar Hero III's layout is the SDK's change 112 (rex::input::PlaysGh3Layout), not
+  // ported yet: every controller plays as a guitar.
+  const bool gh3 = false;
   if (g_logged[pad].exchange(gh3 ? 1 : 0) != (gh3 ? 1 : 0)) {
     REXLOG_INFO("[controller layout] port {}: {}", pad,
                 gh3 ? "Guitar Hero III's layout, played by the game's joypad guitar controller (a fret pressed strums)"
@@ -185,7 +184,9 @@ void TBRBJoypadWhammyHook(PPCRegister& r3, PPCRegister& f13) {
 
 namespace tbrb {
 
-void InitializeControllerLayout() { rex::input::SetTapGateFunction(InSong); }
+// SDK 0.13 (feat/sdk-0.13): the tap strum's gate is the SDK's change 125 (rex::input::SetTapGateFunction), not ported
+// yet.
+void InitializeControllerLayout() { (void)&InSong; }
 
 void NoteGuitarPoll(double now) {
   if (g_song_time.exchange(now, std::memory_order_relaxed) != now) {

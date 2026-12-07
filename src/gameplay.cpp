@@ -46,13 +46,12 @@
 //   whose frets differ from the previous one's; Rock Band 2's cheat key for it is gone, the variable is still read).
 
 #include "controller_layout.h"
+#include "settings.h"
 
-#include <rex/cvar.h>
-#include <rex/hook.h>
-#include <rex/logging.h>
+#include <rex/ppc/hook.h>
+#include <rex/logging/log_category.h>
 #include <rex/ppc/context.h>
-#include <rex/system/kernel_state.h>
-#include <rex/system/xmemory.h>
+#include <rex/kernel/title_runtime.h>
 
 #include <algorithm>
 #include <array>
@@ -62,34 +61,6 @@
 #include <string>
 #include <string_view>
 
-REXCVAR_DEFINE_BOOL(tbrb_no_strum_limit, false, "TBRB",
-                    "No strum limit: the guitar's strums are all taken (the console drops a strum within 52 ms of the "
-                    "last one taken); false = as on the console");
-REXCVAR_DEFINE_STRING(tbrb_hit_window, "original", "TBRB",
-                      "The hit window for guitar, bass and drums: original (100 ms early, 100 late), wor (GH Warriors "
-                      "of Rock's 116 / 100), yarg (70 / 70), wide (130 / 130)");
-REXCVAR_DEFINE_INT32(tbrb_sustain_leniency_ms, 0, "TBRB",
-                     "Sustain drop leniency in milliseconds (0-200 by 5 in the launcher): a sustained note's fret let "
-                     "go is still held for that long, so letting go a moment early or lifting a fret for an instant "
-                     "does not drop the sustain; 0 = as on the console");
-REXCVAR_DEFINE_BOOL(tbrb_infinite_front_end, false, "TBRB",
-                    "HOPOs fretted before they reach the hit window count as they enter it, as in Clone Hero and YARG "
-                    "(a miss clears it); false = as on the console");
-REXCVAR_DEFINE_BOOL(tbrb_anti_ghosting, true, "TBRB",
-                    "A wrong fret pressed while a HOPO is in the hit window locks its hammer-on (it must be strummed), "
-                    "as on the console; false = never locked");
-REXCVAR_DEFINE_INT32(tbrb_strum_leniency_ms, 60, "TBRB",
-                     "How long a strum with the wrong frets inside a note's window waits for the right ones, in "
-                     "milliseconds (60 = as on the console)");
-REXCVAR_DEFINE_INT32(tbrb_hopo_leniency_ms, 60, "TBRB",
-                     "How long after the hit window a HOPO can still be hammered, in milliseconds (60 = as on the "
-                     "console)");
-REXCVAR_DEFINE_BOOL(tbrb_overstrum_keeps_sustain, false, "TBRB",
-                    "An overstrum while a sustain is held does not end it (guitar and bass); false = it ends, as on "
-                    "the console");
-REXCVAR_DEFINE_BOOL(tbrb_chord_hopos, false, "TBRB",
-                    "HOPOs on chords (the developers' chord_hopos): any note close enough to the previous one whose "
-                    "frets differ from it is a HOPO; false = single notes only, as on the console");
 
 namespace {
 
@@ -110,8 +81,8 @@ constexpr int32_t kConsoleLeniency = 60;
 
 // The guest's memory, for the mid-function hooks (the raw hooks get it as `base`).
 const uint8_t* GuestBase() {
-  auto* kernel = rex::system::kernel_state();
-  return kernel && kernel->memory() ? kernel->memory()->virtual_membase() : nullptr;
+  rex::kernel::TitleRuntime* runtime = REX_RUNTIME();
+  return runtime ? runtime->GetMembase().GetBase() : nullptr;
 }
 
 uint32_t Load32(const uint8_t* base, uint32_t address) {
@@ -164,18 +135,18 @@ struct Options {
 const Options& Get() {
   static const Options options = [] {
     Options o{};
-    o.no_strum_limit = REXCVAR_GET(tbrb_no_strum_limit);
-    const std::string window = REXCVAR_GET(tbrb_hit_window);
+    o.no_strum_limit = tbrb::GetSettings().no_strum_limit.Get();
+    const std::string window = tbrb::GetSettings().hit_window.Get();
     for (const HitWindow& w : kHitWindows) {
       if (window == w.name && std::string_view(w.name) != "original") o.window = &w;
     }
-    o.sustain_leniency = std::clamp(REXCVAR_GET(tbrb_sustain_leniency_ms), 0, 500);
-    o.infinite_front_end = REXCVAR_GET(tbrb_infinite_front_end);
-    o.anti_ghosting = REXCVAR_GET(tbrb_anti_ghosting);
-    o.strum_leniency = std::clamp(REXCVAR_GET(tbrb_strum_leniency_ms), 0, 500);
-    o.hopo_leniency = std::clamp(REXCVAR_GET(tbrb_hopo_leniency_ms), 0, 500);
-    o.overstrum_keeps_sustain = REXCVAR_GET(tbrb_overstrum_keeps_sustain);
-    o.chord_hopos = REXCVAR_GET(tbrb_chord_hopos);
+    o.sustain_leniency = std::clamp(tbrb::GetSettings().sustain_leniency_ms.Get(), 0, 500);
+    o.infinite_front_end = tbrb::GetSettings().infinite_front_end.Get();
+    o.anti_ghosting = tbrb::GetSettings().anti_ghosting.Get();
+    o.strum_leniency = std::clamp(tbrb::GetSettings().strum_leniency_ms.Get(), 0, 500);
+    o.hopo_leniency = std::clamp(tbrb::GetSettings().hopo_leniency_ms.Get(), 0, 500);
+    o.overstrum_keeps_sustain = tbrb::GetSettings().overstrum_keeps_sustain.Get();
+    o.chord_hopos = tbrb::GetSettings().chord_hopos.Get();
     REXLOG_INFO("[gameplay] strum limit {}; hit window {} ({} ms early, {} late); sustain leniency {} ms; infinite "
                 "front-end {}; hammer-on lock {}; strum leniency {} ms; HOPO leniency {} ms; overstrum keeps the "
                 "sustain {}; chord HOPOs {}",
