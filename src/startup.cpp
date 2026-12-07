@@ -168,6 +168,12 @@ constexpr Default kDefaults[] = {
     {"native_x_renderer.ao_denoise", "4"},
     {"native_x_renderer.ao_denoise_blur", "0.5"},
     {"native_x_renderer.ao_strength", "1.5"},
+    // V-Sync in a window that does not cover its display (NativeXRenderer D182, as GH Warriors of Rock): MAILBOX there,
+    // the compositor or a display plane showing the latest whole picture a refresh. With something animating the
+    // desktop behind it (Wallpaper Engine) Windows composes the window, and FIFO held frames a refresh longer: the
+    // frame time swung (Gustavo, 2026-12-07; local_docs/19). Borderless and full screen keep FIFO. "vsync" = FIFO in a
+    // window too, as before.
+    {"native_x_renderer.window_present_mode", "mailbox"},
 #endif
 };
 

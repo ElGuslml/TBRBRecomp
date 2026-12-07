@@ -176,6 +176,15 @@ them to the end. NativeXRenderer D196 lets go of them when the title ends. Two w
 same to a thread of the game (the audio mixer's barrier, the GPU wait: `docs/audio-mixer-barrier.md`,
 `docs/cpu-gpu-waits.md`): they now stop with it. The game closes in 0.3-0.5 s.
 
+## V-Sync in a window
+
+In a window that does not cover its display NativeXRenderer presents with MAILBOX (`native_x_renderer.window_present_mode
+= "mailbox"`, its D182, as GH Warriors of Rock); borderless and full screen keep FIFO. With Wallpaper Engine animating
+the desktop behind the window, Windows composes it, and FIFO held frames a refresh longer: the frame time swung
+(Gustavo, 2026-12-07). Measured at 160 FPS in a 1280x720 window, a song with autoplay, eight stretches of 600 frames
+each: FIFO 1 % low 47.7-61.7 FPS, 99th percentile 16-21 ms, the longest frame 21-22 ms; MAILBOX 1 % low 138-140 FPS,
+99th percentile 7.2 ms, the longest 7.3-7.8 ms. `"vsync"` in `tbrb.toml` brings FIFO back in a window.
+
 ## Not done yet
 
 - DLSS and FSR 3.1 need the game's views marked (`kHasDlaa` false); the shadow quality row.
