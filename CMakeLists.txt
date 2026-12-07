@@ -29,10 +29,10 @@ add_subdirectory("${REXSDK_DIR}" rexglue-sdk)
 rexglue_project(tbrb OUTPUT_DIR generated/default)
 
 # NativeXRenderer is a Xenos graphics driver of its own on SDK 0.13 (native_x_renderer/docs/decisions.md, D195), served
-# by a module of this executable and chosen with native_x_renderer.enabled (gpu.driver = native). The launcher comes
-# back once it reads and writes SDK 0.13's setting names. Off until then.
+# by a module of this executable and chosen with native_x_renderer.enabled (gpu.driver = native). The launcher writes
+# the settings' names before SDK 0.13, which the SDK reads as aliases (its change 141; src/options.cpp loads its file).
 option(TBRB_WITH_NATIVE_X_RENDERER "Build NativeXRenderer into the game" ON)
-option(TBRB_WITH_LAUNCHER "Build The Beatles Rock Band Launcher (not on SDK 0.13 yet)" OFF)
+option(TBRB_WITH_LAUNCHER "Build The Beatles Rock Band Launcher" ON)
 
 # The game's own code (src/): its patches and hooks, in an OBJECT library (never STATIC: an archive drops the
 # REX_HOOK_RAW symbols). src/main.cpp stays on the executable.
@@ -60,6 +60,8 @@ if(TBRB_WITH_NATIVE_X_RENDERER)
 endif()
 add_library(tbrb_common OBJECT ${TBRB_HOST_SOURCES})
 rexglue_setup_host_library(tbrb_common)
+# toml++ (the SDK's copy): src/options.cpp reads the launcher's options file key by key.
+target_link_libraries(tbrb_common PRIVATE tomlplusplus)
 # Game files: assets/ next to TBRBRecomp.exe (release layout) or, if absent, the repository's assets/.
 target_compile_definitions(tbrb_common PRIVATE
     TBRB_DEFAULT_GAME_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/assets"

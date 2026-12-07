@@ -2,6 +2,10 @@
 
 #include "options.h"
 
+#include <format>
+
+#include <toml++/toml.hpp>
+
 #include <rex/logging/log_category.h>
 
 #include <algorithm>
@@ -100,9 +104,43 @@ void LoadLauncherOptions(rex::SettingsRegistry& registry, const std::filesystem:
                 options_path.string());
     return;
   }
-  if (rex::Result<void> loaded = registry.Load(options_path, rex::SettingLayer::kEnvironment); !loaded) {
-    REXLOG_WARN("[options] {}: {}", options_path.string(), loaded.error().GetDescription());
+  toml::table table;
+  try {
+    table = toml::parse_file(options_path.string());
+  } catch (const toml::parse_error& error) {
+    REXLOG_WARN("[options] {}: {}", options_path.string(), error.what());
+    return;
   }
+  // The launcher writes the settings' names before SDK 0.13 (it is the same for the games still on the old SDK), each
+  // an alias of its SDK 0.13 name: without a notice for each (about 120). Its own keys (launcher_*: its window, its
+  // language, its keyboard pages) are not the game's. A name not registered yet waits for its owner (a driver's
+  // settings), as with SettingsRegistry::Load.
+  registry.SetAliasNotices(false);
+  for (const auto& [key, node] : table) {
+    const std::string name(key.str());
+    if (name.starts_with("launcher_")) continue;
+    std::string text;
+    switch (node.type()) {
+      case toml::node_type::boolean:
+        text = node.as_boolean()->get() ? "true" : "false";
+        break;
+      case toml::node_type::integer:
+        text = std::to_string(node.as_integer()->get());
+        break;
+      case toml::node_type::floating_point:
+        text = std::format("{}", node.as_floating_point()->get());
+        break;
+      case toml::node_type::string:
+        text = node.as_string()->get();
+        break;
+      default:
+        continue;
+    }
+    if (rex::Result<void> set = registry.SetText(rex::SettingLayer::kEnvironment, name, text); !set) {
+      REXLOG_WARN("[options] {} {}: {}", options_path.filename().string(), name, set.error().GetDescription());
+    }
+  }
+  registry.SetAliasNotices(true);
 }
 
 void ApplyDerivedOptions(rex::SettingsRegistry& registry) {
