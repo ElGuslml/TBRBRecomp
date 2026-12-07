@@ -24,4 +24,10 @@ rex::Result<void> SetDefaults(rex::SettingsRegistry& registry);
 // message, returns false (quit). Different version: warning, the user decides whether to go on.
 bool CheckGameFiles(const std::filesystem::path& game_root);
 
+// The launchers' profile the game runs with (RecompLauncher's profile_store.h, ForGame): its folder is the SDK's
+// kernel.profile_root (the saves, the settings of each title, the achievement unlocks) and its name kernel.profile_name,
+// unless tbrb.toml or the command line chose them. Without a profile, or before the launcher copied this installation's
+// saves into it, the saves stay in the user data folder. From TbrbApp::OnInit, before the title loads.
+void ConfigureProfile(const std::filesystem::path& user_root);
+
 }  // namespace tbrb

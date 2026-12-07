@@ -186,15 +186,50 @@ void TBRBJoypadWhammyHook(PPCRegister& r3, PPCRegister& f13) {
   f13.f64 = -std::clamp((std::min(push, 1.0) - kDeadZone) / (1.0 - kDeadZone), 0.0, 1.0);
 }
 
+// GuitarTrackWatcherImpl (vtable 0x8214F57C), its Swing sub_8299ABA0: a strum with the wrong frets for a gem in its
+// window waits for them (0x8299AF48): [168] the gem (-1 for none), [176] until when (the song's time, ms: now + [184],
+// the strum leniency), cleared when a fret event makes the gem. The controller reaches it through its sink (the
+// BeatMatcher, [controller + 68]): [sink + 64] its track watchers, [sink + 92] the track, a watcher's [+0] its impl
+// (sub_829966B8 calls its Swing); [sink + 120] the song's time.
+namespace {
+
+constexpr uint32_t kGuitarWatcherVtable = 0x8214F57C;
+
+// The fret being handled: the watcher waited for frets before its FretDown (which may have made the chord).
+thread_local bool t_strum_waited = false;
+
+bool WatcherWaitsForFrets(const uint8_t* base, uint32_t controller) {
+  const uint32_t sink = Load32(base, controller + 68);
+  if (!sink) return false;
+  const uint32_t watchers = Load32(base, sink + 64);
+  if (!watchers) return false;
+  const uint32_t watcher = Load32(base, watchers + 4 * Load32(base, sink + 92));
+  const uint32_t impl = watcher ? Load32(base, watcher) : 0;
+  if (!impl || Load32(base, impl) != kGuitarWatcherVtable) return false;
+  return static_cast<int32_t>(Load32(base, impl + 168)) != -1 &&
+         LoadFloat(base, sink + 120) <= LoadFloat(base, impl + 176);
+}
+
+}  // namespace
+
+// [[midasm_hook]] 0x82997A70 (sub_82997970, JoypadGuitarController's fret pressed, before its FretDown: r30 the
+// controller): whether the guitar watcher waits for frets, for TBRBJoypadSwingHook.
+void TBRBJoypadFretHook(PPCRegister& r30) {
+  const uint8_t* base = GuestBase();
+  t_strum_waited = base && WatcherWaitsForFrets(base, r30.u32);
+}
+
 // [[midasm_hook]] 0x82997A9C (sub_82997970, JoypadGuitarController's fret pressed, after its FretDown and before its
 // Swing: r4 the fret's slot, r5-r7 the Swing's flags, r30 the controller, its held frets at +64 without this one yet).
 // The game calls the sink's Swing as Guitar Hero did, (slot, false, true, false), which Rock Band's beat matcher
 // takes for no strum: nothing was ever hit. It becomes a guitar's strum, as GuitarController's D-pad makes it
 // (sub_829993B0): Swing(the highest fret held, true, the direction, false), so the strum limit and the chords'
-// leniency are a guitar's. A chord's frets come a few milliseconds apart: a fret pressed within kChordWindow of the
-// controller's last strum makes none of its own (true: jump past the Swing to 0x82997AAC). Its FretDown has joined
-// the frets the last strum waits for (the strum leniency, 60 ms), where a second strum would be an overstrum with
-// "No strum limit" on, or dropped by the strum limit.
+// leniency are a guitar's. A chord's frets come some milliseconds apart, as Guitar Hero III's joypad plays them: a fret
+// makes no strum of its own (true: jump past the Swing to 0x82997AAC) when the guitar watcher still waited for frets
+// before it (TBRBJoypadFretHook: the last strum had the wrong frets for a gem in its window, and the strum leniency,
+// tbrb.strum_leniency_ms, 60 ms, had not run out), or within kChordWindow of the controller's last strum. Its
+// FretDown then joins the frets of that strum, where a strum of its own would be an overstrum with "No strum limit"
+// on, or dropped by the strum limit.
 bool TBRBJoypadSwingHook(PPCRegister& r4, PPCRegister& r5, PPCRegister& r6, PPCRegister& r7, PPCRegister& r30) {
   const uint8_t* base = GuestBase();
   if (!base || r4.s32 < 0 || r4.s32 >= 5) return false;
@@ -221,7 +256,9 @@ bool TBRBJoypadSwingHook(PPCRegister& r4, PPCRegister& r5, PPCRegister& r6, PPCR
     strummed[entry].store(0, std::memory_order_relaxed);
   }
   const int64_t last = strummed[entry].load(std::memory_order_relaxed);
-  if (last != 0 && now - last < window) return true;
+  const bool joins = t_strum_waited || (last != 0 && now - last < window);
+  t_strum_waited = false;
+  if (joins) return true;
   strummed[entry].store(now, std::memory_order_relaxed);
   const uint32_t held = Load32(base, r30.u32 + 64) | (1u << r4.u32);
   int32_t highest = r4.s32;

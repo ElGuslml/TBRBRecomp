@@ -137,6 +137,10 @@ address = 0x8299793C   # stfs f13,80(r1) (sub_829978C8, JoypadGuitarController's
 name = "TBRBJoypadWhammyHook"
 registers = ["r3", "f13"]
 [[midasm_hook]]
+address = 0x82997A70   # lwz r3,68(r30) (sub_82997970, JoypadGuitarController's fret pressed, before its FretDown)
+name = "TBRBJoypadFretHook"
+registers = ["r30"]
+[[midasm_hook]]
 address = 0x82997A9C   # lwz r11,0(r3) (sub_82997970, JoypadGuitarController's fret pressed, its Swing's arguments loaded)
 name = "TBRBJoypadSwingHook"
 registers = ["r4", "r5", "r6", "r7", "r30"]

@@ -88,7 +88,10 @@ class TbrbApp : public rex::app::TitleApp {
     }
 #endif
     REXLOG_INFO("[startup] Game files: {}", game_root.string());
-    REXLOG_INFO("[startup] User data: {}", tbrb::SettingValue<std::filesystem::path>("app.user_root", {}).string());
+    const std::filesystem::path user_root = tbrb::SettingValue<std::filesystem::path>("app.user_root", {});
+    REXLOG_INFO("[startup] User data: {}", user_root.string());
+    // The launchers' profile: its saves, its name (src/startup.cpp).
+    tbrb::ConfigureProfile(user_root);
     if (!tbrb::CheckGameFiles(game_root)) {
       // Quit without the SDK's own error box (CheckGameFiles showed one): LaunchTitle then loads nothing.
       rex::app::RequestShutdown(1);

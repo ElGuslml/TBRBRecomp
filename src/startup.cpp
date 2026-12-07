@@ -2,8 +2,11 @@
 
 #include "startup.h"
 
+#include "settings.h"
+
 #include <rex/logging/log_category.h>
 #include <rex/platform/file.h>
+#include <rex/settings_registry.h>
 
 #include <algorithm>
 #include <cwctype>
@@ -22,6 +25,9 @@
 #endif
 
 #include "project.h"
+#if TBRB_WITH_PROFILES
+#include "profile_store.h"  // RecompLauncher's (recomp_launcher_add_profiles in CMakeLists.txt)
+#endif
 
 namespace tbrb {
 namespace {
@@ -268,6 +274,39 @@ bool CheckGameFiles(const std::filesystem::path& game_root) {
 #else
   return true;
 #endif
+}
+
+void ConfigureProfile(const std::filesystem::path& user_root) {
+  if (!SettingValue<std::filesystem::path>("kernel.profile_root", {}).empty()) {
+    return;  // chosen in tbrb.toml or on the command line
+  }
+#if TBRB_WITH_PROFILES
+  std::optional<launcher::profiles::GameProfile> profile = launcher::profiles::ForGame(user_root);
+#else
+  struct NoProfile {
+    std::filesystem::path folder;
+    std::string name;
+  };
+  std::optional<NoProfile> profile;  // a build without the launcher
+#endif
+  if (!profile) {
+    REXLOG_INFO("[startup] Profile: none of the launchers' (the saves in {})", user_root.string());
+    return;
+  }
+  rex::SettingsRegistry& registry = REX_SETTINGS();
+  const std::u8string folder = profile->folder.generic_u8string();
+  if (rex::Result<void> set = registry.SetText(rex::SettingLayer::kTitle, "kernel.profile_root",
+                                               std::string_view(reinterpret_cast<const char*>(folder.data()),
+                                                                folder.size()));
+      !set) {
+    REXLOG_WARN("[startup] Profile: kernel.profile_root not set: {}", set.error().GetDescription());
+    return;
+  }
+  if (SettingValue<std::string>("kernel.profile_name", {}).empty() && !profile->name.empty()) {
+    static_cast<void>(registry.SetText(rex::SettingLayer::kTitle, "kernel.profile_name", profile->name));
+  }
+  REXLOG_INFO("[startup] Profile: \"{}\" ({})", SettingValue<std::string>("kernel.profile_name", {}),
+              profile->folder.string());
 }
 
 }  // namespace tbrb
