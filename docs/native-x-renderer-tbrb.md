@@ -170,6 +170,10 @@ is on. There is no fallback to the Xenos path if Vulkan cannot start (Gustavo's 
 Checked on 0.13: the title (156 FPS), the quit prompt over the attract mode, a song with autoplay (153-159 FPS), the
 pipeline list prepared by the launcher's "Compiling shaders" (858 shaders, 2,107 pipelines in 2 s).
 
+Closing the game hung at first (the window's close, Alt+F4 or the quit prompt's A: "not responding" until Windows
+closed it): the SDK's unload waits for the write listeners the renderer took from the title, and the renderer kept
+them to the end. NativeXRenderer D196 lets go of them when the title ends; the game closes in 0.3-2.6 s.
+
 ## Not done yet
 
 - DLSS and FSR 3.1 need the game's views marked (`kHasDlaa` false); the shadow quality row.
