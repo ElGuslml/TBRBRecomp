@@ -14,9 +14,13 @@ joypad guitar from its Guitar Hero games, finished and unused on this console:
   switch) on Back.
 - Its controller, `JoypadGuitarController`, sends each fret pressed to the beat matcher as a fret and a strum.
 
-`src/controller_layout.cpp` has three hooks:
+`src/controller_layout.cpp` has four hooks:
 - The player's controller type (`sub_8225C6B8`) is `joypad_guitar` for a pad on this layout. The game then builds that
   controller, with the same guitar track watcher as a real guitar, so the note rules, HOPOs and sustains are unchanged.
+- The strum (0x82997A9C). The joypad guitar's code is Guitar Hero's: it tells the beat matcher of each fret pressed
+  with Guitar Hero's arguments, which Rock Band's beat matcher takes for "not a strum", so no note was ever hit (a
+  fret lit, nothing played). The hook gives that call a guitar's strum, as the strum bar makes it: the highest fret
+  held, a strum.
 - The whammy bar is read from either stick. The game read only the left stick's Y.
 - The runtime's song buttons, and its strum switch, act only while a song runs: while the song's clock moves.
 
@@ -47,4 +51,5 @@ keyboard's on the Keyboard page. Or set `gamepad_guitar_layout = "guitar"` or `k
 moves the menus' cursor. It works with the keyboard. With a controller it still does not: the packet number above
 is the runtime's to fix.
 
-**Status:** built, not played yet.
+**Status:** the strum fixed on 2026-12-07 (Gustavo: the frets pressed, no strum). Checked with the keyboard: frets
+alone hit notes. Chords, HOPOs, Beatlemania and the whammy bar not played yet.
