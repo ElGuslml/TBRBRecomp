@@ -82,13 +82,14 @@ general fixes is specific to one game, and the options they add are off by defau
 in `src/startup.cpp`); the ones for NativeXRenderer change nothing while it is off. The branch's `RECOMP.md` lists
 them, and each commit message explains its change.
 
-On the `feat/sdk-0.13` branches (2026-12-07) the submodule is the official SDK's v0.13.1 with the same changes ported
-one commit each (the branch `feat/sdk-0.13` of the fork; its `RECOMP.md` says which were ported, which upstream already
-had and which are not needed; every one is done). The settings there have new names (`gpu.driver`, `apu.*`, `hid.*`,
-`ui.*`, ...); the old names, which this game's files and the launcher still write, are read as aliases. The SDK's
-online play (`kernel.online_play`) is there but off, and this game does not offer it: without it the socket the game
-opens at its start is bound to the loopback (`kernel.net_loopback_without_online`), so Windows' firewall does not ask,
-and the build leaves out the SDK's Steam helper (`rexglue_setup_target(tbrb EXCLUDE rexsteam)`).
+On the `feat/sdk-0.13` branches (2026-12-07) the submodule is the official SDK's nightly of 2026-12-07 (v0.13.1 and 49
+fixes after it) with the same changes ported one commit each (the branch `feat/sdk-0.13` of the fork; its `RECOMP.md`
+says which were ported, which upstream already had and which are not needed; every one is done). The settings there have
+new names (`gpu.driver`, `apu.*`, `hid.*`, `ui.*`, ...); the old names, which this game's files and the launcher still
+write, are read as aliases. The SDK's online play (`kernel.online_play`) is there but off, and this game does not offer
+it: without it the socket the game opens at its start is bound to the loopback (`kernel.net_loopback_without_online`),
+so Windows' firewall does not ask, and the build leaves out the SDK's Steam helper (`rexglue_setup_target(tbrb EXCLUDE
+rexsteam)`).
 
 `native_x_renderer/` is NativeXRenderer, a submodule: a native renderer that hooks the game's Direct3D library. This
 game's side of it (its hooks and the map of the game's Direct3D library) is in `src/native_x_renderer_tbrb.cpp` and
