@@ -28,9 +28,10 @@ endif()
 add_subdirectory("${REXSDK_DIR}" rexglue-sdk)
 rexglue_project(tbrb OUTPUT_DIR generated/default)
 
-# SDK 0.13 (feat/sdk-0.13): NativeXRenderer and the launcher come back once they are moved to it (NativeXRenderer as a
-# graphics driver of its own; the launcher reading and writing SDK 0.13's setting names). Off until then.
-option(TBRB_WITH_NATIVE_X_RENDERER "Build NativeXRenderer into the game (not on SDK 0.13 yet)" OFF)
+# NativeXRenderer is a Xenos graphics driver of its own on SDK 0.13 (native_x_renderer/docs/decisions.md, D195), served
+# by a module of this executable and chosen with native_x_renderer.enabled (gpu.driver = native). The launcher comes
+# back once it reads and writes SDK 0.13's setting names. Off until then.
+option(TBRB_WITH_NATIVE_X_RENDERER "Build NativeXRenderer into the game" ON)
 option(TBRB_WITH_LAUNCHER "Build The Beatles Rock Band Launcher (not on SDK 0.13 yet)" OFF)
 
 # The game's own code (src/): its patches and hooks, in an OBJECT library (never STATIC: an archive drops the

@@ -75,6 +75,12 @@ constexpr Default kDefaults[] = {
     // game's sound and the speakers than the SDK's 8 (Rock Band 2's measurement, RB2Recomp 2026-11-27: 90.9 -> 70.0 ms
     // from the game's frame to Windows' mix; docs/audio-latency.md). 8 = the SDK's.
     {"apu.max_queued_frames", "4"},
+    // The Beatles Rock Band Launcher's "Low latency audio" (apu.wasapi_exclusive, off by default) takes the output
+    // device in exclusive mode, past Windows' audio engine: 10 ms kept in the device's buffer and 2 of the game's
+    // frames queued, about 21 ms from the game's frame to the driver playing it (no gap in a song). Without it these
+    // do nothing.
+    {"apu.wasapi_exclusive_buffer_ms", "10"},
+    {"apu.wasapi_exclusive_queue", "2"},
     // Start the game's audio callback at least 3 ms after its last call started (the console calls it every 5.3 ms),
     // not in the bursts of two the host device frees frames in. The game's secure song audio (the version 16 songs and
     // menu music) is mixed by a thread that polls every millisecond how far a ring of two 256-sample blocks has been
@@ -148,10 +154,15 @@ constexpr Default kDefaults[] = {
     // Beatlemania on Back's keys, the whammy bar on the right stick's key; the menus keep the keys as they are.
     // "guitar" or empty (the SDK default): the arrows strum.
     {"hid.keyboard_guitar_layout", "gh3"},
-    // SDK 0.13 (feat/sdk-0.13): set again as each of the SDK's fork changes is ported (local_docs/19-sdk-0.13.md):
-    // audio_wasapi_exclusive_buffer_ms = 10 and audio_wasapi_exclusive_queue = 2 (64); NativeXRenderer's
-    // native_x_renderer_ao_resolution = "half", native_x_renderer_ao_denoise = 4, native_x_renderer_ao_denoise_blur =
-    // 0.5, native_x_renderer_ao_strength = 1.5.
+#if TBRB_WITH_NATIVE_X_RENDERER
+    // NativeXRenderer's ambient occlusion (the launcher's "Ambient occlusion" row turns it on): at half resolution,
+    // denoised in 4 passes with a light blur, and a little stronger than the library's default, as tuned on this game's
+    // venues (docs/native-x-renderer-tbrb.md).
+    {"native_x_renderer.ao_resolution", "half"},
+    {"native_x_renderer.ao_denoise", "4"},
+    {"native_x_renderer.ao_denoise_blur", "0.5"},
+    {"native_x_renderer.ao_strength", "1.5"},
+#endif
 };
 
 uint32_t Crc32(const std::vector<char>& data) {

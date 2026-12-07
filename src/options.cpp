@@ -108,6 +108,15 @@ void LoadLauncherOptions(rex::SettingsRegistry& registry, const std::filesystem:
 void ApplyDerivedOptions(rex::SettingsRegistry& registry) {
   Settings& settings = GetSettings();
 
+  // NativeXRenderer (native_x_renderer.enabled, the launcher's renderer row): its own Xenos graphics driver, served by
+  // a module of this executable (src/tbrb_app.h). The Xenos path's adjustments below are left out then: it scales and
+  // fills the window in its own way.
+  const bool native = SettingValue<bool>("native_x_renderer.enabled", false);
+  if (native) {
+    Lock(registry, "gpu.driver", "native");
+    REXLOG_INFO("[options] gpu.driver set to native: NativeXRenderer draws");
+  }
+
   // The frame rate (src/framerate.cpp): above 60 the emulated vertical blank runs at that rate (gpu.vblank_rate; the
   // game is still told the video mode's rate, and src/framerate.cpp's hooks keep its clocks). At 60 it is left alone,
   // so a gpu.vblank_rate given on its own still counts. With V-Sync off (the vertical blank on its own timer), just
@@ -129,6 +138,10 @@ void ApplyDerivedOptions(rex::SettingsRegistry& registry) {
   if (frame_rate > 60) {
     Lock(registry, "gpu.vblank_rate", std::to_string(rate));
     REXLOG_INFO("[options] tbrb.frame_rate {}: the emulated vertical blank at {:.2f} Hz", frame_rate, rate);
+    // NativeXRenderer's ambient occlusion (the launcher's row): without a temporal upscaler its noise is the same in
+    // every frame; changed every frame (its D187) the eye averages the grain away at a high frame rate (Gustavo at
+    // 160, 2026-11-27), where at 60 it could shimmer. Above 60 only; at 60 tbrb.toml's value counts.
+    if (native) Lock(registry, "native_x_renderer.ao_noise_moves", "true");
   }
 
   // The Xenos path at 1x (docs/xenos-render-scale.md), as in Rock Band 2 (RB2Recomp), the same engine: the game
@@ -137,7 +150,7 @@ void ApplyDerivedOptions(rex::SettingsRegistry& registry) {
   // its render-to-texture) came out in patches when scaled. NativeXRenderer scales in its own way.
   const int32_t scale_x = SettingValue<int32_t>("gpu.resolution_scale_x", 1);
   const int32_t scale_y = SettingValue<int32_t>("gpu.resolution_scale_y", 1);
-  if (!settings.xenos_render_scale.Get() && (scale_x > 1 || scale_y > 1)) {
+  if (!native && !settings.xenos_render_scale.Get() && (scale_x > 1 || scale_y > 1)) {
     REXLOG_INFO("[options] resolution scale {}x{} set to 1x1 on the Xenos path (tbrb.xenos_render_scale = true keeps "
                 "it)",
                 scale_x, scale_y);
@@ -148,7 +161,7 @@ void ApplyDerivedOptions(rex::SettingsRegistry& registry) {
   // Ultrawide on the Xenos path (src/widescreen.cpp): the cameras see with the window's aspect ratio, so the
   // presenter must stretch the frame over the window instead of showing it 16:9 with bars. The launcher writes both;
   // this covers tbrb.ultrawide given alone (the command line).
-  if (settings.ultrawide.Get()) {
+  if (!native && settings.ultrawide.Get()) {
     Lock(registry, "gpu.xenos.present_letterbox", "false");
     REXLOG_INFO("[options] gpu.xenos.present_letterbox set to false: tbrb.ultrawide stretches the image");
   }

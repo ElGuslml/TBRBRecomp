@@ -12,6 +12,12 @@
 
 #include "generated/default/tbrb_init.h"
 
+#if TBRB_WITH_NATIVE_X_RENDERER
+#include <native_x_renderer/native_x_renderer.h>
+
+#include "native_x_renderer_tbrb.h"
+#endif
+
 #include "controller_layout.h"
 #include "options.h"
 #include "project.h"
@@ -31,14 +37,39 @@ class TbrbApp : public rex::app::TitleApp {
   rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
     REX_TRY_VOID(rex::app::TitleApp::OnConfigure(settings));
     REX_TRY_VOID(tbrb::RegisterSettings(settings));
+#if TBRB_WITH_NATIVE_X_RENDERER
+    // NativeXRenderer's settings (native_x_renderer.*, their old names as aliases) and this game's profile for it
+    // (src/native_x_renderer_tbrb.cpp).
+    REX_TRY_VOID(native_x_renderer::RegisterSettings(settings));
+    native_x_renderer::SetProfile(tbrb::NativeXRendererProfile());
+#endif
     REX_TRY_VOID(tbrb::SetDefaults(settings));
     tbrb::LoadLauncherOptions(settings, rex::platform::GetExecutableFolder() / GAME_OPTIONS);
     return rex::Ok();
   }
 
-  // Every source read, the drivers not chosen yet: the settings that follow from others (src/options.cpp).
+#if TBRB_WITH_NATIVE_X_RENDERER
+  // NativeXRenderer's graphics driver (gpu.driver = native), served by a module of this executable.
+  void OnRegisterModules(std::vector<rex::IModule*>& modules) override {
+    rex::app::TitleApp::OnRegisterModules(modules);
+    native_x_renderer::RegisterModules(modules);
+  }
+#endif
+
+  // Every source read, the drivers not chosen yet: the settings that follow from others (src/options.cpp). With one of
+  // NativeXRenderer's tool modes asked for (the launcher's "Compiling shaders", the developers' pipeline list), no
+  // window, sound, controller or GPU: OnInit runs it instead of the game.
   rex::AppSysRequirements GetRequirements() const override {
     tbrb::ApplyDerivedOptions(REX_SETTINGS());
+#if TBRB_WITH_NATIVE_X_RENDERER
+    if (native_x_renderer::ToolModeRequested()) {
+      for (const char* driver : {"ui.driver", "apu.driver", "gpu.driver"}) {
+        static_cast<void>(REX_SETTINGS().SetText(rex::SettingLayer::kLock, driver, "none"));
+      }
+      static_cast<void>(REX_SETTINGS().SetText(rex::SettingLayer::kLock, "hid.drivers", "none"));
+      return {};
+    }
+#endif
     return rex::app::TitleApp::GetRequirements();
   }
 
@@ -46,6 +77,16 @@ class TbrbApp : public rex::app::TitleApp {
   rex::Result<void> OnInit() override {
     REX_TRY_VOID(rex::app::TitleApp::OnInit());
     const std::filesystem::path game_root = tbrb::SettingValue<std::filesystem::path>("title.game_root", {});
+#if TBRB_WITH_NATIVE_X_RENDERER
+    REXLOG_INFO("[startup] {}", native_x_renderer::Describe());
+    if (native_x_renderer::ToolModeRequested()) {
+      const int code = native_x_renderer::RunToolMode(
+          tbrb::NativeXRendererProfile(), game_root,
+          tbrb::SettingValue<std::filesystem::path>("app.cache_root", {}));
+      rex::app::RequestShutdown(code);
+      return rex::Ok();
+    }
+#endif
     REXLOG_INFO("[startup] Game files: {}", game_root.string());
     REXLOG_INFO("[startup] User data: {}", tbrb::SettingValue<std::filesystem::path>("app.user_root", {}).string());
     if (!tbrb::CheckGameFiles(game_root)) {
