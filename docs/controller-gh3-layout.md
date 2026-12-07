@@ -20,8 +20,11 @@ joypad guitar from its Guitar Hero games, finished and unused on this console:
 - The strum (0x82997A9C). The joypad guitar's code is Guitar Hero's: it tells the beat matcher of each fret pressed
   with Guitar Hero's arguments, which Rock Band's beat matcher takes for "not a strum", so no note was ever hit (a
   fret lit, nothing played). The hook gives that call a guitar's strum, as the strum bar makes it: the highest fret
-  held, a strum.
-- The whammy bar is read from either stick. The game read only the left stick's Y.
+  held, a strum. A chord's frets arrive a few milliseconds apart: a fret pressed within 40 ms of the controller's last
+  strum makes no strum of its own, it joins the frets that strum waits for (the game's strum leniency, 60 ms). Without
+  that, with "No strum limit" on, the second fret of a chord was a second strum: an overstrum.
+- The whammy bar is read from either stick. The game read only the left stick's Y. Rock Band's whammy bar is pressed
+  below zero (0 to -1, as a guitar's): the first version gave 0 to 1, which the game took for a bar at rest.
 - The runtime's song buttons, and its strum switch, act only while a song runs: while the song's clock moves.
 
 | | Controller | Keyboard (the launcher's default keys) |
@@ -32,9 +35,9 @@ joypad guitar from its Guitar Hero games, finished and unused on this console:
 | Whammy bar | Either stick | The right arrow |
 | Pause | Start | Enter |
 
-**Chords.** Each fret pressed is a strum, so a chord whose frets arrive a few milliseconds apart is grouped by the
-game's own rules. A strum with the wrong frets waits 60 ms for the right ones. A second strum within 52 ms of the
-last one is dropped. Mods > Gameplay's "No strum limit" turns that second rule off.
+**Chords.** Each fret pressed is a strum, except one pressed within 40 ms of the last strum: it joins that strum's
+chord. A strum with the wrong frets waits 60 ms for the right ones (the game's rule), so a chord's frets pressed a few
+milliseconds apart are one strum, with or without Mods > Gameplay's "No strum limit".
 
 **Not affected:** the menus and the pause menu (A, B and the D-pad as before), real guitars and drum kits, a controller
 or the keyboard set to drums or vocals, and a controller whose whammy bar was calibrated in the launcher. A change of
@@ -51,5 +54,6 @@ keyboard's on the Keyboard page. Or set `gamepad_guitar_layout = "guitar"` or `k
 moves the menus' cursor. It works with the keyboard. With a controller it still does not: the packet number above
 is the runtime's to fix.
 
-**Status:** the strum fixed on 2026-12-07 (Gustavo: the frets pressed, no strum). Checked with the keyboard: frets
-alone hit notes. Chords, HOPOs, Beatlemania and the whammy bar not played yet.
+**Status:** the strum fixed on 2026-12-07 (Gustavo: the frets pressed, no strum), then the chords and the whammy bar
+(Gustavo: neither worked). Checked with the keyboard: frets alone hit notes; a chord's second fret 12-20 ms after the
+first joins its strum; the whammy bar gives -1 pressed, 0 released. HOPOs and Beatlemania not played yet.

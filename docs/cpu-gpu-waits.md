@@ -23,5 +23,9 @@ and 60 FPS:
 
 Not run yet here: to measure with `threadcpu.ps1` at the title, in the menus and in a song.
 
+**Closing the game** (on the ReXGlue SDK 0.13, 2026-12-07): a thread waiting for the GPU when the title ends waited
+asleep in the hook, where the SDK cannot stop it from outside: the game took 2-3 s to close. The hook now asks whether
+its thread must stop: the game closes in under a second.
+
 **Turning it off.** `tbrb_gpu_wait_sleep_us = 0` in `tbrb.toml` (or `--tbrb_gpu_wait_sleep_us=0`) waits as the console
 does. `tbrb_gpu_wait_spin_us` sets how long a wait spins before it sleeps.

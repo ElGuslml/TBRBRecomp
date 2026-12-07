@@ -27,4 +27,8 @@ engine's offsets the same.
 **Checked** in Rock Band 2 with a temporary probe that slept 12 ms in one wait of 97: with the game's own algorithm
 both threads were stuck within seconds; with the rounds, 4,700 such delays in a row, no thread stuck. Not run yet here.
 
+**Closing the game** (on the ReXGlue SDK 0.13, 2026-12-07): when the title ends the SDK stops the other mixing thread
+first, and a thread waiting at the barrier waited for it for good: the window did not answer (Alt+F4 in a song). The
+wait now asks whether its thread must stop, and stops as the SDK stops a guest thread.
+
 **Turning it off.** `tbrb_audio_barrier_rounds = false` in `tbrb.toml` (the game's own barrier).

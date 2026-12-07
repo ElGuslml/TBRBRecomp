@@ -170,8 +170,9 @@ REX_HOOK_RAW(sub_8225C6B8) {
 }
 
 // [[midasm_hook]] 0x8299793C (sub_829978C8, JoypadGuitarController's whammy bar: r3 the pad's JoypadData, f13 its left
-// stick's Y, which the game then takes if above 0): the stick pushed furthest from its centre, past a sixth of the way
-// (a stick's drift), from 0 to 1.
+// stick's Y, of which the game then takes min(f13, 0)): the stick pushed furthest from its centre, past a sixth of the
+// way (a stick's drift), from 0 to -1. Rock Band's bar is pressed below 0, as GuitarController's (sub_829991F8: an
+// Xbox guitar's -RX, the same min): a value above 0 was a bar at rest.
 void TBRBJoypadWhammyHook(PPCRegister& r3, PPCRegister& f13) {
   const uint8_t* base = GuestBase();
   if (!base || r3.u32 == 0) return;
@@ -182,7 +183,7 @@ void TBRBJoypadWhammyHook(PPCRegister& r3, PPCRegister& f13) {
     if (std::isfinite(x) && std::isfinite(y)) push = std::max(push, std::sqrt(x * x + y * y));
   }
   constexpr double kDeadZone = 0.16;
-  f13.f64 = std::clamp((std::min(push, 1.0) - kDeadZone) / (1.0 - kDeadZone), 0.0, 1.0);
+  f13.f64 = -std::clamp((std::min(push, 1.0) - kDeadZone) / (1.0 - kDeadZone), 0.0, 1.0);
 }
 
 // [[midasm_hook]] 0x82997A9C (sub_82997970, JoypadGuitarController's fret pressed, after its FretDown and before its
@@ -190,10 +191,38 @@ void TBRBJoypadWhammyHook(PPCRegister& r3, PPCRegister& f13) {
 // The game calls the sink's Swing as Guitar Hero did, (slot, false, true, false), which Rock Band's beat matcher
 // takes for no strum: nothing was ever hit. It becomes a guitar's strum, as GuitarController's D-pad makes it
 // (sub_829993B0): Swing(the highest fret held, true, the direction, false), so the strum limit and the chords'
-// leniency are a guitar's.
-void TBRBJoypadSwingHook(PPCRegister& r4, PPCRegister& r5, PPCRegister& r6, PPCRegister& r7, PPCRegister& r30) {
+// leniency are a guitar's. A chord's frets come a few milliseconds apart: a fret pressed within kChordWindow of the
+// controller's last strum makes none of its own (true: jump past the Swing to 0x82997AAC). Its FretDown has joined
+// the frets the last strum waits for (the strum leniency, 60 ms), where a second strum would be an overstrum with
+// "No strum limit" on, or dropped by the strum limit.
+bool TBRBJoypadSwingHook(PPCRegister& r4, PPCRegister& r5, PPCRegister& r6, PPCRegister& r7, PPCRegister& r30) {
   const uint8_t* base = GuestBase();
-  if (!base || r4.s32 < 0 || r4.s32 >= 5) return;
+  if (!base || r4.s32 < 0 || r4.s32 >= 5) return false;
+  constexpr auto kChordWindow = std::chrono::milliseconds(40);
+  const int64_t now = Clock::now().time_since_epoch().count();
+  const int64_t window = std::chrono::duration_cast<Clock::duration>(kChordWindow).count();
+  // The controllers' last strums: one controller for each player playing on this layout.
+  static std::array<std::atomic<uint32_t>, kPorts> controllers{};
+  static std::array<std::atomic<int64_t>, kPorts> strummed{};
+  size_t entry = kPorts;
+  for (size_t i = 0; i < kPorts; ++i) {
+    if (controllers[i].load(std::memory_order_relaxed) == r30.u32) {
+      entry = i;
+      break;
+    }
+  }
+  if (entry == kPorts) {
+    // A controller not seen yet (each song makes its players' controllers anew): the oldest entry.
+    entry = 0;
+    for (size_t i = 1; i < kPorts; ++i) {
+      if (strummed[i].load(std::memory_order_relaxed) < strummed[entry].load(std::memory_order_relaxed)) entry = i;
+    }
+    controllers[entry].store(r30.u32, std::memory_order_relaxed);
+    strummed[entry].store(0, std::memory_order_relaxed);
+  }
+  const int64_t last = strummed[entry].load(std::memory_order_relaxed);
+  if (last != 0 && now - last < window) return true;
+  strummed[entry].store(now, std::memory_order_relaxed);
   const uint32_t held = Load32(base, r30.u32 + 64) | (1u << r4.u32);
   int32_t highest = r4.s32;
   for (int32_t slot = 0; slot < 5; ++slot) {
@@ -203,6 +232,7 @@ void TBRBJoypadSwingHook(PPCRegister& r4, PPCRegister& r5, PPCRegister& r6, PPCR
   r5.u64 = 1;  // a strum
   r6.u64 = 1;  // down, as a guitar's strum bar most often goes
   r7.u64 = 0;
+  return false;
 }
 
 namespace tbrb {

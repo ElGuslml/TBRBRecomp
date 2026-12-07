@@ -17,6 +17,7 @@
 #include <algorithm>
 #include <chrono>
 
+#include <rex/kernel/object/kernel_thread.h>
 #include <rex/platform/thread.h>
 
 namespace {
@@ -37,7 +38,13 @@ thread_local WaitState t_gpu_wait;
 }  // namespace
 
 // [[midasm_hook]] at the entry of sub_826665D8: a check of a D3D wait for the GPU whose condition is still false.
+// When the title ends the GPU makes no more progress, and the thread would wait here, mostly asleep in host code, which
+// the SDK cannot stop from outside (it redirects only a thread in recompiled code; the game's main thread took 2 s to
+// stop): it asks itself, and leaves as the SDK stops a guest thread.
 void TBRBGpuWaitHook() {
+  if (rex::kernel::KernelThread::IsStopPending()) {
+    rex::kernel::KernelThread::CheckStop();
+  }
   const int32_t sleep_us = tbrb::GetSettings().gpu_wait_sleep_us.Get();
   if (sleep_us <= 0) {
     return;

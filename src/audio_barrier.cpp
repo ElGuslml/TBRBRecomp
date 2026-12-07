@@ -24,6 +24,7 @@
 
 #include "settings.h"
 
+#include <rex/kernel/object/kernel_thread.h>
 #include <rex/ppc/hook.h>
 #include <rex/ppc/context.h>
 
@@ -101,8 +102,13 @@ REX_HOOK_RAW(sub_82646F68) {
     __imp__sub_82646F68(ctx, base);  // More barriers than the game has: its own code.
     return;
   }
-  // A stage is short and these are the audio's threads: the wait spins, as the game's.
-  while (barrier->round.load(std::memory_order_acquire) == round) {
+  // A stage is short and these are the audio's threads: the wait spins, as the game's. When the title ends the SDK
+  // stops the other mixing thread first, and this one, spinning in host code, cannot be stopped from outside (the
+  // SDK redirects only a thread in recompiled code): it asks itself, and leaves as the SDK stops a guest thread.
+  for (uint32_t spins = 1; barrier->round.load(std::memory_order_acquire) == round; ++spins) {
     _mm_pause();
+    if ((spins & 255) == 0 && rex::kernel::KernelThread::IsStopPending()) {
+      rex::kernel::KernelThread::CheckStop();
+    }
   }
 }

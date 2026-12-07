@@ -172,7 +172,9 @@ pipeline list prepared by the launcher's "Compiling shaders" (858 shaders, 2,107
 
 Closing the game hung at first (the window's close, Alt+F4 or the quit prompt's A: "not responding" until Windows
 closed it): the SDK's unload waits for the write listeners the renderer took from the title, and the renderer kept
-them to the end. NativeXRenderer D196 lets go of them when the title ends; the game closes in 0.3-2.6 s.
+them to the end. NativeXRenderer D196 lets go of them when the title ends. Two waits of this game's hooks did the
+same to a thread of the game (the audio mixer's barrier, the GPU wait: `docs/audio-mixer-barrier.md`,
+`docs/cpu-gpu-waits.md`): they now stop with it. The game closes in 0.3-0.5 s.
 
 ## Not done yet
 
