@@ -39,3 +39,5 @@ by design: they compile behind their generic pipeline, which draws meanwhile, so
 **How to turn it off.** Skip on that screen starts the game at once; it then compiles at its draws. Without the list file,
 or with the Xenos renderer, the launcher does not show it. The tool can be run by hand:
 `TBRBRecomp.exe --native_x_renderer=true --native_x_renderer_prepare_pipelines=progress.txt`.
+On the ReXGlue SDK 0.13 the tool runs as one of the game's tool modes, before any driver starts and without a
+window (`src/tbrb_app.h`); its report there: 858 shaders, 2,107 pipelines in 2 s, exit code 0.

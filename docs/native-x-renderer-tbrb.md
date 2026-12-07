@@ -158,10 +158,23 @@ The game draws to 2x MSAA targets. NativeXRenderer reports pixels; whether the c
 SetIndices (`0x826694FC`). SetTexture has a third (`stw r11,8(r28)` at `0x82676C14`, then `b 0x82676C6C`), which Guitar
 Hero 5 writes through the physical view too; Rock Band 2 leaves it, and so does this game until a run shows it matters.
 
+## On the ReXGlue SDK 0.13: a graphics driver of its own
+
+On SDK 0.13 (the `feat/sdk-0.13` branches, 2026-12-07) NativeXRenderer is no longer hooks over the Xenos path: it is
+the graphics driver `native` (`gpu.driver = native`, NativeXRenderer's D195). A module of this executable registers it
+(`src/tbrb_app.h`); the driver reads the command ring only for synchronization, the swaps, the queries and the
+observer, and draws through the same Direct3D hooks. Its settings are `native_x_renderer.*`, the names before 0.13 kept
+as aliases (`native_x_renderer` is `native_x_renderer.enabled`); `src/options.cpp` locks `gpu.driver = native` when it
+is on. There is no fallback to the Xenos path if Vulkan cannot start (Gustavo's decision): the log says why.
+
+Checked on 0.13: the title (156 FPS), the quit prompt over the attract mode, a song with autoplay (153-159 FPS), the
+pipeline list prepared by the launcher's "Compiling shaders" (858 shaders, 2,107 pipelines in 2 s).
+
 ## Not done yet
 
 - DLSS and FSR 3.1 need the game's views marked (`kHasDlaa` false); the shadow quality row.
 
 ## Turning it off
 
-`--native_x_renderer=false`, or the launcher's Xenos card: the Xenos path draws.
+`--native_x_renderer=false`, or the launcher's Xenos card: the Xenos path draws (on SDK 0.13 the game then leaves
+`gpu.driver` to the launcher's choice, D3D12 by default).

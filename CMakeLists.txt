@@ -72,7 +72,8 @@ if(WIN32)
 else()
     add_executable(tbrb src/main.cpp)
 endif()
-rexglue_setup_target(tbrb)
+# The SDK's Steam helper (rexsteam.exe, kernel.online_steam) is left out: this game offers no online play.
+rexglue_setup_target(tbrb EXCLUDE rexsteam)
 target_link_libraries(tbrb PRIVATE tbrb_common)
 target_compile_definitions(tbrb PRIVATE TBRB_WITH_NATIVE_X_RENDERER=$<BOOL:${TBRB_WITH_NATIVE_X_RENDERER}>)
 
