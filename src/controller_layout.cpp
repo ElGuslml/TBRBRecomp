@@ -139,6 +139,9 @@ uint32_t JoypadGuitarSymbol(PPCContext& ctx, uint8_t* base) {
 
 }  // namespace
 
+// The input system the hooks ask (IInputSystem::PlaysGh3Layout), set before the guest starts.
+static std::atomic<rex::hid::IInputSystem*> g_input{nullptr};
+
 // [[midasm_hook]] 0x8225C7AC (sub_8225C6B8, both paths joined: r4 the player's pad, -1 for none).
 void TBRBControllerPadHook(PPCRegister& r4) { t_pad = r4.s32; }
 
@@ -152,9 +155,8 @@ REX_HOOK_RAW(sub_8225C6B8) {
   if (pad < 0 || pad >= kPorts) return;
   const std::string_view type = SymbolText(base, Load32(base, out));
   if (std::find(kGuitarTypes.begin(), kGuitarTypes.end(), type) == kGuitarTypes.end()) return;
-  // SDK 0.13 (feat/sdk-0.13): Guitar Hero III's layout is the SDK's change 112 (rex::input::PlaysGh3Layout), not
-  // ported yet: every controller plays as a guitar.
-  const bool gh3 = false;
+  rex::hid::IInputSystem* input = g_input.load(std::memory_order_acquire);
+  const bool gh3 = input && input->PlaysGh3Layout(uint32_t(pad));
   if (g_logged[pad].exchange(gh3 ? 1 : 0) != (gh3 ? 1 : 0)) {
     REXLOG_INFO("[controller layout] port {}: {}", pad,
                 gh3 ? "Guitar Hero III's layout, played by the game's joypad guitar controller (a fret pressed strums)"
@@ -184,9 +186,10 @@ void TBRBJoypadWhammyHook(PPCRegister& r3, PPCRegister& f13) {
 
 namespace tbrb {
 
-// SDK 0.13 (feat/sdk-0.13): the tap strum's gate is the SDK's change 125 (rex::input::SetTapGateFunction), not ported
-// yet.
-void InitializeControllerLayout() { (void)&InSong; }
+void InitializeControllerLayout(rex::hid::IInputSystem& input) {
+  g_input.store(&input, std::memory_order_release);
+  input.SetTapGate(InSong);
+}
 
 void NoteGuitarPoll(double now) {
   if (g_song_time.exchange(now, std::memory_order_relaxed) != now) {

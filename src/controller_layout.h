@@ -3,11 +3,13 @@
 
 #pragma once
 
+#include <rex/hid/input_system.h>
+
 namespace tbrb {
 
 // Before the guest starts: the SDK's song buttons (gamepad_song_binds, keyboard_guitar_layout) and its strum on each
-// fret (mnk_tap_target, gamepad_tap_target) only while a song runs.
-void InitializeControllerLayout();
+// fret (hid.mnk_tap_target, gamepad_tap_target) only while a song runs (IInputSystem::SetTapGate).
+void InitializeControllerLayout(rex::hid::IInputSystem& input);
 
 // The guitar watcher's poll (src/gameplay.cpp), every frame of a song for each guitar or bass: `now` the song's time.
 void NoteGuitarPoll(double now);

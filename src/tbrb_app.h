@@ -57,7 +57,7 @@ class TbrbApp : public rex::app::TitleApp {
     tbrb::RegisterQuitPrompt(GetUI());
     // A controller or the keyboard on Guitar Hero III's layout gets its song buttons, and the strum switch strums,
     // only while a song runs (src/controller_layout.cpp).
-    tbrb::InitializeControllerLayout();
+    tbrb::InitializeControllerLayout(GetInput());
     // Ultrawide's black bars outside a song (src/widescreen.cpp, tbrb.menu_bars), a dialog of the SDK's ImGui layer for
     // the whole session; it also gives the cameras the output's aspect ratio.
     menu_bars_ = tbrb::CreateMenuBars();
