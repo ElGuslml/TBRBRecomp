@@ -84,8 +84,8 @@ inline constexpr int kFrameHeight = GAME_FRAME_HEIGHT;
 // does not look for updates (a private repository), and its Updates page only shows the version. Once the repository
 // is public: "https://api.github.com/repos/<user>/TBRBRecomp/releases?per_page=20" and
 // "https://github.com/<user>/TBRBRecomp/releases".
-inline constexpr const char* kReleasesApi = "";
-inline constexpr const char* kReleasesPage = "";
+inline constexpr const char* kReleasesApi = "https://api.github.com/repos/ElGuslml/TBRBRecomp/releases?per_page=20";
+inline constexpr const char* kReleasesPage = "https://github.com/ElGuslml/TBRBRecomp/releases";
 
 // --- The game's own options (a cvar each; empty: the game has no such option, and the launcher no row) ---
 
