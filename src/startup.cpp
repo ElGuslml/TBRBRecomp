@@ -143,6 +143,10 @@ constexpr Default kDefaults[] = {
     // An Xbox 360 guitar reads its whammy bar half pressed until the bar first moves: at rest until then. false = the
     // SDK default.
     {"hid.sdl.guitar_whammy_rest", "true"},
+    // A PS3 Guitar Hero guitar (USB 12BA:0100; a CRKD guitar on its PS3 setting too): yellow and blue, swapped on that
+    // protocol, put right, and its whammy bar, which rests at the middle of its axis, at rest there (the SDK's change
+    // 71). false = the SDK default: such a guitar had to be on its PC setting.
+    {"hid.sdl.guitar_ps3_protocol", "true"},
     // A controller or the keyboard playing guitar: the whammy bar at rest while the right stick is centred (or its
     // keys are up), and pressed as far as the stick goes from the centre (a Rock Band guitar's bar rests at one end of
     // the right stick's X; the stick's own 0 would be the bar held half way). false = the SDK default.
@@ -174,11 +178,13 @@ constexpr Default kDefaults[] = {
     // frame time swung (Gustavo, 2026-12-07; local_docs/19). Borderless and full screen keep FIFO. "vsync" = FIFO in a
     // window too, as before.
     {"native_x_renderer.window_present_mode", "mailbox"},
-    // NVIDIA's "Vulkan/OpenGL present method" for TBRBRecomp.exe: prefer native (NativeXRenderer D197). With the
-    // driver's "Auto" the game started on a DXGI swap chain and went native at the first Alt+Tab for the rest of the run,
-    // overlays naming D3D12 and then Vulkan; the frame pacing was the same both ways. Empty leaves the driver's
-    // profiles alone.
-    {"native_x_renderer.nvidia_present_method", "native"},
+    // NVIDIA's "Vulkan/OpenGL present method" for TBRBRecomp.exe (NativeXRenderer D197): prefer layered on DXGI. With
+    // the driver's "Auto" the game started on a DXGI swap chain and went native at the first Alt+Tab for the rest of
+    // the run, overlays naming D3D12 and then Vulkan; the frame pacing was the same both ways. "native" (the first
+    // choice) made the borderless window a full screen of its own to Windows: Win+Shift+S showed no overlay and its
+    // capture was black (Gustavo, 2026-12-07). DXGI keeps the window composed as a D3D12 game's: captures, the Game Bar.
+    // Empty leaves the driver's profiles alone.
+    {"native_x_renderer.nvidia_present_method", "dxgi"},
 #endif
 };
 

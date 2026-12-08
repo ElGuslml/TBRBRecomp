@@ -189,11 +189,13 @@ each: FIFO 1 % low 47.7-61.7 FPS, 99th percentile 16-21 ms, the longest frame 21
 
 With NVIDIA's driver left on "Auto", the driver presents NativeXRenderer's Vulkan swap chain through DXGI until the
 window first loses the display (Alt+Tab), then natively for the rest of the run: RTSS named D3D12 and then Vulkan for the
-same renderer. The game now sets NVIDIA's "Vulkan/OpenGL present method" of `TBRBRecomp.exe` to "prefer native" in the
-driver's profile at its start (`native_x_renderer.nvidia_present_method = "native"`, NativeXRenderer D197; no
-administrator needed), so overlays name Vulkan from the first frame. The frame pacing was the same both ways (borderless
-at 3440x1440: 1 % low 137-141 FPS). `"auto"` in `tbrb.toml` gives the driver its own choice back; empty leaves the
-driver's profile as it is.
+same renderer. The game sets NVIDIA's "Vulkan/OpenGL present method" of `TBRBRecomp.exe` in the driver's profile at its
+start (`native_x_renderer.nvidia_present_method`, NativeXRenderer D197; no administrator needed). First "prefer native"
+(overlays named Vulkan from the first frame), but then Windows took the borderless window for a full screen of its own:
+Win+Shift+S showed no overlay and captured black. Now "prefer layered on DXGI" (`"dxgi"`): the window is composed as a
+D3D12 game's, so captures and the Game Bar work, and overlays name D3D12. The frame pacing was the same both ways
+(borderless at 3440x1440: 1 % low 137-141 FPS). `"native"` or `"auto"` (the driver's own choice) in `tbrb.toml`; empty
+leaves the driver's profile as it is.
 
 ## Not done yet
 
