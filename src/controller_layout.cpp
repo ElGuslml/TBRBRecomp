@@ -285,4 +285,6 @@ void NoteGuitarPoll(double now) {
   }
 }
 
+bool SongPlaying() { return InSong(); }
+
 }  // namespace tbrb

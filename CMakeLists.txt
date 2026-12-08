@@ -46,10 +46,12 @@ set(TBRB_HOST_SOURCES
     src/gameplay.cpp
     src/gpu_wait.cpp
     src/highway.cpp
+    src/ingame_menu.cpp
     src/intro.cpp
     src/options.cpp
     src/quit_prompt.cpp
     src/screen_fx.cpp
+    src/screens.cpp
     src/settings.cpp
     src/startup.cpp
     src/vocals.cpp

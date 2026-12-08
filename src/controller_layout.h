@@ -14,4 +14,8 @@ void InitializeControllerLayout(rex::hid::IInputSystem& input);
 // The guitar watcher's poll (src/gameplay.cpp), every frame of a song for each guitar or bass: `now` the song's time.
 void NoteGuitarPoll(double now);
 
+// A song is playing: its time moved within the last quarter of a second in a guitar watcher's poll (it stands still in
+// the pause). Any thread.
+bool SongPlaying();
+
 }  // namespace tbrb

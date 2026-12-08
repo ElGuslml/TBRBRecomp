@@ -66,6 +66,11 @@ the strike line at ... % of the screen's height (console ... %, the camera lower
 The camera rig's constants (`ui/track/tracksystem.milo`, the same as Rock Band 2's): scaler.grp turned +40° about X,
 game.cam −6°; the track on z = 0 along y, the strike line at y = 0.
 
+The game menu (BACK held for 2 seconds, [ingame-menu.md](ingame-menu.md)) changes the four rows while the game runs.
+In a song's pause the highway takes them at once: after the frame's draw (`sub_821D01D0`) the game's SetConfiguration
+is called again for the last track panel it configured, with the configuration that panel keeps (+588), then the view
+time update unless the panel keeps its own speed (+692). Elsewhere the next song applies them.
+
 ## To check in the game
 
 The `[highway]` line (the configuration's values found at run time), length 150 % with one player (the lanes and rails

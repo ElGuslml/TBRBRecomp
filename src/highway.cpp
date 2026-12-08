@@ -46,7 +46,31 @@
 //   - keep speed: with a perspective other than 100 %, the view time x s, s the notes' speed at the strike line
 //     against the console's at the same size, so they cross it at the console's speed on the screen; practice's own
 //     speeds / s.
+//
+// The game menu (src/ingame_menu.cpp) changes the settings while the game runs. In a song's pause they are applied at
+// once, as the game applies a configuration: SetConfiguration (hooked here) for the last panel it configured, with
+// the configuration that panel keeps (its ObjPtr at +580, the object at +588; below, what it leaves as it was). That
+// runs on the game's main thread, after the frame's
+// draw (sub_821D01D0, the main loop's last call), only while the pause screen is over game_screen or h2h_game_screen
+// (practice, the tutorials and the drum trainer take them at their next start). The track panels (coop_track_panel,
+// h2h_track_panel) are loaded once at the start (ui/gen/ui.dtb: `load TRUE`) and kept, so the panel is still there;
+// its vtable is checked anyway. Elsewhere the next song applies them.
+// The configuration's `update` also gives every object of its `objects` list (the vocal track, the players' icons
+// and meters: the layout saved in Milo's editor) its saved showing flag and transform, which the song's start then
+// changes for the band that plays: applied again in the pause it showed the vocal track and every icon (Gustavo's
+// test). So for that call the list's DataArray is given a size of 0 (its int16 at +8), put back after it: only the
+// gem tracks' cameras change.
+// The notes' speed stays as it was until the next song: a gem track scrolls its notes at y_per_second (+596), placed
+// along it at their time x that speed, and the update's `set y_per_second` (TrackDir::SetYPerSecond, sub_824DE068)
+// moves the scroll to the song's time x the new speed; the notes already on the highway, placed at the old one, left
+// the view until new ones came (Gustavo's test, with the console's speed kept and the size changed). So each gem
+// track's speed is given back through SetYPerSecond after the call, and the view time is not updated: the length
+// still shows (top_y changes, the notes come from further at the same speed); the console's speed kept for a new
+// size or perspective applies from the next song.
 
+#include "highway.h"
+
+#include "screens.h"
 #include "settings.h"
 
 #include <rex/ppc/hook.h>
@@ -55,6 +79,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -78,8 +103,11 @@ constexpr uint32_t kObjectPropsArray = 8;
 constexpr uint32_t kDataInt = 0;
 constexpr uint32_t kDataFloat = 1;
 constexpr uint32_t kDataSymbol = 5;
+constexpr uint32_t kDataArray = 16;
 constexpr uint32_t kPanelGemTracksBegin = 612;  // TrackPanelDirBase: the gem tracks, 12 bytes each.
 constexpr uint32_t kPanelGemTracksEnd = 616;
+constexpr uint32_t kPanelConfiguration = 588;   // TrackPanelDirBase: its ObjPtr's object (the ObjPtr at +580)
+constexpr uint32_t kTrackYPerSecond = 596;      // TrackDir: the notes' speed (units / second)
 
 uint32_t LoadWord(const uint8_t* base, uint32_t address) {
   uint32_t value;
@@ -161,6 +189,23 @@ bool FindNodes(const uint8_t* base, uint32_t config, std::array<Node, kKeys>& no
   return true;
 }
 
+// The configuration's `objects` list (a DataArray), 0 if it is not there.
+uint32_t FindObjectsArray(const uint8_t* base, uint32_t config) {
+  if (LoadWord(base, config + kObjectTypeProps) != kTypePropsVtable) return 0;
+  const uint32_t array = LoadWord(base, config + kObjectPropsArray);
+  if (array == 0) return 0;
+  const uint32_t first = LoadWord(base, array);
+  const int16_t size = int16_t(LoadWord(base, array + 8) >> 16);
+  if (first == 0 || size <= 0 || size > 512) return 0;
+  for (int i = 0; i + 1 < size; i += 2) {
+    const uint32_t key = first + 8 * uint32_t(i);
+    if (LoadWord(base, key + 4) != kDataSymbol || !SymbolIs(base, LoadWord(base, key), "objects")) continue;
+    if (LoadWord(base, key + 12) != kDataArray) return 0;
+    return LoadWord(base, key + 8);
+  }
+  return 0;
+}
+
 // The track camera in the track's frame (y along the track, z up, the strike line at the origin).
 struct Rig {
   double cy, cz;  // the camera's position
@@ -228,6 +273,13 @@ std::array<PanelFactor, 8> g_panels;  // The view time's factor of each panel, b
 double g_speed_factor = 1.0;          // Practice's speeds divided by it (keep speed).
 thread_local double t_view_time_factor = 1.0;
 
+// The game menu's changes (RequestHighwayReapply) and the last of them a configuration was applied with.
+std::atomic<uint32_t> g_values_generation{0};
+std::atomic<uint32_t> g_applied_generation{0};
+// The last panel SetConfiguration was given, and its vtable then.
+std::atomic<uint32_t> g_last_panel{0};
+std::atomic<uint32_t> g_last_panel_vtable{0};
+
 void SetPanelFactor(uint32_t panel, double factor) {
   std::lock_guard<std::mutex> lock(g_mutex);
   PanelFactor* slot = nullptr;
@@ -263,6 +315,11 @@ REX_EXTERN(__imp__sub_824DE068);
 REX_HOOK_RAW(sub_82604810) {
   const uint32_t panel = ctx.r3.u32;
   const uint32_t config = ctx.r4.u32;
+  g_applied_generation.store(g_values_generation.load(std::memory_order_acquire), std::memory_order_release);
+  if (panel != 0) {
+    g_last_panel_vtable.store(LoadWord(base, panel), std::memory_order_relaxed);
+    g_last_panel.store(panel, std::memory_order_relaxed);
+  }
   const int32_t length_percent = std::clamp(tbrb::GetSettings().highway_length.Get(), 100, 300);
   const int32_t perspective_percent = std::clamp(tbrb::GetSettings().highway_perspective.Get(), 10, 200);
   const int32_t scale_asked = std::clamp(tbrb::GetSettings().highway_scale.Get(), 50, 150);
@@ -389,3 +446,78 @@ REX_HOOK_RAW(sub_824DE068) {
   if (factor != 1.0) ctx.f1.f64 /= factor;
   __imp__sub_824DE068(ctx, base);
 }
+
+REX_EXTERN(__imp__sub_821D01D0);
+
+// The frame's draw (App, sub_821D01D0: the main loop's last call in each frame, its only caller): then, in a song's
+// pause, the highway takes the settings the game menu changed (see the top of this file).
+REX_HOOK_RAW(sub_821D01D0) {
+  __imp__sub_821D01D0(ctx, base);
+  const uint32_t wanted = g_values_generation.load(std::memory_order_acquire);
+  if (wanted == g_applied_generation.load(std::memory_order_acquire) || !tbrb::HighwayChangesShowAtOnce(base)) {
+    return;
+  }
+  const uint32_t panel = g_last_panel.load(std::memory_order_relaxed);
+  const uint32_t config = panel != 0 ? LoadWord(base, panel + kPanelConfiguration) : 0;
+  if (panel == 0 || LoadWord(base, panel) != g_last_panel_vtable.load(std::memory_order_relaxed) || config == 0 ||
+      LoadWord(base, config + kObjectTypeProps) != kTypePropsVtable) {
+    REXLOG_WARN("[highway] no track panel to apply the game menu's values to: they apply from the next song");
+    g_applied_generation.store(wanted, std::memory_order_release);
+    return;
+  }
+  // Each gem track's speed now, given back after the update (see the top of this file).
+  struct Speed {
+    uint32_t track;
+    uint32_t bits;
+  };
+  std::array<Speed, 8> speeds{};
+  size_t speed_count = 0;
+  const uint32_t tracks_begin = LoadWord(base, panel + kPanelGemTracksBegin);
+  const uint32_t tracks_end = LoadWord(base, panel + kPanelGemTracksEnd);
+  if (tracks_end > tracks_begin && tracks_end - tracks_begin <= 12 * speeds.size()) {
+    for (uint32_t entry = tracks_begin; entry < tracks_end; entry += 12) {
+      const uint32_t track = LoadWord(base, entry + 8);
+      if (track == 0) continue;
+      speeds[speed_count++] = {track, LoadWord(base, track + kTrackYPerSecond)};
+    }
+  }
+  // The `objects` list left out of this update (see the top of this file).
+  const uint32_t objects = FindObjectsArray(base, config);
+  uint8_t objects_size[2] = {};
+  if (objects != 0) {
+    std::memcpy(objects_size, base + objects + 8, 2);
+    base[objects + 8] = 0;
+    base[objects + 9] = 0;
+  }
+  const uint64_t r3 = ctx.r3.u64;
+  const uint64_t r4 = ctx.r4.u64;
+  ctx.r3.u64 = panel;
+  ctx.r4.u64 = config;
+  sub_82604810(ctx, base);  // the hook above: the settings' values, and the generation applied
+  if (objects != 0) std::memcpy(base + objects + 8, objects_size, 2);
+  const double f1 = ctx.f1.f64;
+  for (size_t i = 0; i < speed_count; ++i) {
+    ctx.r3.u64 = speeds[i].track;
+    float speed;
+    std::memcpy(&speed, &speeds[i].bits, sizeof(speed));
+    ctx.f1.f64 = speed;
+    __imp__sub_824DE068(ctx, base);  // not through the hook: practice's factor is not for this
+  }
+  ctx.f1.f64 = f1;
+  ctx.r3.u64 = r3;
+  ctx.r4.u64 = r4;
+  REXLOG_INFO("[highway] the game menu's values applied to the paused song's highway ({})",
+              objects != 0 ? "its objects' layout left as it is" : "no objects list found: its layout applied too");
+}
+
+namespace tbrb {
+
+void RequestHighwayReapply() { g_values_generation.fetch_add(1, std::memory_order_acq_rel); }
+
+bool HighwayChangesShowAtOnce(const uint8_t* base) {
+  const Screens screens = ReadScreens(base);
+  return screens.valid && !screens.in_transition && screens.current == "pause_screen" &&
+         (screens.below == "game_screen" || screens.below == "h2h_game_screen");
+}
+
+}  // namespace tbrb

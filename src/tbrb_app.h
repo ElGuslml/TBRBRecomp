@@ -19,6 +19,7 @@
 #endif
 
 #include "controller_layout.h"
+#include "ingame_menu.h"
 #include "options.h"
 #include "project.h"
 #include "quit_prompt.h"
@@ -99,6 +100,9 @@ class TbrbApp : public rex::app::TitleApp {
     }
     // B on the title screen asks whether to quit (src/quit_prompt.cpp).
     tbrb::RegisterQuitPrompt(GetUI());
+    // BACK held for 2 seconds in the menus or a song's pause opens the game menu, the note highway's rows; what they
+    // change goes into the launcher's options file (src/ingame_menu.cpp).
+    tbrb::RegisterIngameMenu(GetUI(), rex::platform::GetExecutableFolder() / GAME_OPTIONS);
     // A controller or the keyboard on Guitar Hero III's layout gets its song buttons, and the strum switch strums,
     // only while a song runs (src/controller_layout.cpp).
     tbrb::InitializeControllerLayout(GetInput());

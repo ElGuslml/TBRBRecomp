@@ -32,6 +32,7 @@ Building from source, the configuration files and how the SDK is modified: [deve
 | [audio-mixer-barrier.md](audio-mixer-barrier.md): the sound stops and two processors stay at 100 % (a race between the audio library's two mixing threads) | Ported, not run yet (`src/audio_barrier.cpp`) |
 | [guitar-effects.md](guitar-effects.md): Rock Band 2's guitar effects (its effects switch) | Not in this game: no option |
 | [highway.md](highway.md): the note highway's size, length and perspective | Checked with Gustavo's screenshots (`src/highway.cpp`) |
+| [ingame-menu.md](ingame-menu.md): BACK held for 2 seconds opens a menu with the highway's rows, in the menus or a song's pause | Written, not run yet (`src/ingame_menu.cpp`, the SDK's game menu) |
 | [gameplay.md](gameplay.md): Mods > Gameplay: no strum limit, the hit window's presets, sustain leniency, infinite front-end, the game's own margins | Ported, not run yet (`src/gameplay.cpp`) |
 | [quit-prompt.md](quit-prompt.md): B on the title screen asks whether to quit | Checked (`src/quit_prompt.cpp`) |
 | [intro.md](intro.md): the logos and the intro cinematic before the title | Checked (`src/intro.cpp`) |
